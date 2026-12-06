@@ -2172,7 +2172,7 @@ export class Battle {
 			if (targetDamage !== 0) target.hurtThisTurn = target.hp;
 			if (source && effect.effectType === 'Move') source.lastDamage = targetDamage;
 
-			const name = effect.fullname === 'tox' ? 'psn' : effect.fullname;
+			const name = effect.fullname;
 			switch (effect.id) {
 			case 'partiallytrapped':
 				this.add('-damage', target, target.getHealth, '[from] ' + target.volatiles['partiallytrapped'].sourceEffect.fullname, '[partiallytrapped]');

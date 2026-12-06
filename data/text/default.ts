@@ -224,7 +224,7 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 		alreadyStarted: "  {POKEMON} is already poisoned!",
 		end: "  {POKEMON} was cured of its poisoning!",
 		endFromItem: "  {POKEMON}'s {ITEM} cured its poison!",
-		damage: "  {POKEMON} was hurt by poison!",
+		damage: "  {POKEMON} was hurt by Poison!",
 	},
 	tox: {
 		start: "  {POKEMON} was badly poisoned!",
@@ -232,7 +232,7 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 		end: "#psn",
 		endFromItem: "#psn",
 		alreadyStarted: "#psn",
-		damage: "#psn",
+		damage: "  {POKEMON} was hurt by Toxic!",
 	},
 	slp: {
 		start: "  {POKEMON} fell asleep!",
