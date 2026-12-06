@@ -1,5 +1,5 @@
 /**
- * Fan Game abilities (12/05/26). Plain data only: data files can't import.
+ * Fan Game abilities (12/05/26). Descriptions are the design sheet's text, word for word. Plain data only: data files can't import.
  * Entries with `inherit: true` change an existing ability; the rest are new.
  */
 export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTable = {
@@ -7,8 +7,8 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 	rancidstench: {
 		num: 10001,
 		name: "Rancid Stench",
-		desc: "Each turn, every other Pokemon on the field that does not have this Ability has a 25% chance to flinch.",
-		shortDesc: "Each turn, Pokemon without this Ability have a 25% chance to flinch.",
+		desc: "Pokémon that do not share this ability have a 25% chance to Flinch.",
+		shortDesc: "Pokémon that do not share this ability have a 25% chance to Flinch.",
 		onBeforeTurn(pokemon) {
 			for (const target of this.getAllActive()) {
 				if (target === pokemon || target.hasAbility('rancidstench')) continue;
@@ -20,8 +20,8 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 	},
 	aromaveil: {
 		inherit: true,
-		desc: "This Pokemon and its allies cannot be affected by Attract, Charm, Heal Block, any \"Move Disable\" effect (Disable, Encore, Taunt, Torment), or Rancid Stench.",
-		shortDesc: "Protects user/allies from Attract, Charm, Heal Block, Move Disable effects, Rancid Stench.",
+		desc: "Protects the Pokémon and its allies from Heal Block, Move Disable, Charm, and Rancid Stench Ability.",
+		shortDesc: "Protects the Pokémon and its allies from Heal Block, Move Disable, Charm, and Rancid Stench Ability.",
 		onAllyTryAddVolatile(status, target, source, effect) {
 			const blocked = ['attract', 'charm', 'healblock'].includes(status.id) ||
 				!!this.dex.moves.get(status.id).flags['movedisable'] ||
@@ -36,8 +36,8 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 	interceptingvines: {
 		num: 10002,
 		name: "Intercepting Vines",
-		desc: "This Pokemon is immune to Projectile moves that are not super effective against its original typing (type changes are ignored).",
-		shortDesc: "Immune to non-super-effective Projectile moves (original typing).",
+		desc: "Immune to Non-Super Effective Projectile Moves.",
+		shortDesc: "Immune to Non-Super Effective Projectile Moves.",
 		onTryHit(pokemon, target, move) {
 			if (!move.flags['projectile']) return;
 			if (this.dex.getEffectiveness(move.type, pokemon.species.types) > 0) return;
@@ -49,8 +49,8 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 	},
 	chlorophyll: {
 		inherit: true,
-		desc: "This Pokemon's Speed is multiplied by 1.1. In Harsh Sun or Grass Domain, it is multiplied by 1.5 instead.",
-		shortDesc: "Speed x1.1; x1.5 in Harsh Sun or Grass Domain.",
+		desc: "Speed boosted by 10%; increases to 50% in Harsh Sun or Grass Domain.",
+		shortDesc: "Speed boosted by 10%; increases to 50% in Harsh Sun or Grass Domain.",
 		onModifySpe(spe, pokemon) {
 			// Grass Domain isn't implemented yet: this is its hook (12/05/26). Once it exists as a
 			// field condition with the id 'grassdomain', this starts working with no further changes.
@@ -63,8 +63,8 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 	},
 	thickfat: {
 		inherit: true,
-		desc: "If a Pokemon uses a Fire-, Ice-, or Electric-type attack against this Pokemon, that Pokemon's offensive stat is halved when calculating the damage to this Pokemon.",
-		shortDesc: "Fire-, Ice-, and Electric-type attacks against this Pokemon deal half damage.",
+		desc: "Halves damage from Fire, Ice, and Electric-type Attacks.",
+		shortDesc: "Halves damage from Fire, Ice, and Electric-type Attacks.",
 		onSourceModifyAtk(atk, attacker, defender, move) {
 			if (['Ice', 'Fire', 'Electric'].includes(move.type)) {
 				this.debug('Thick Fat weaken');
