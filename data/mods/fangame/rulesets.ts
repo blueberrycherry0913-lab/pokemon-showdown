@@ -59,4 +59,12 @@ export const Rulesets: import('../../../sim/dex-formats').ModdedFormatDataTable 
 			pokemon.m.innates = undefined;
 		},
 	},
+	zeroivs: {
+		effectType: 'Rule',
+		name: 'Zero IVs',
+		desc: "Fan game: every Pok&eacute;mon has 0 IVs in every stat instead of 31 (stats are calculated with 0).",
+		onChangeSet(set) {
+			set.ivs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+		},
+	},
 };

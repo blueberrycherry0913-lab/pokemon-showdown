@@ -1,5 +1,6 @@
 /**
- * Fan Game abilities (12/05/26). Descriptions are the design sheet's text, word for word. Plain data only: data files can't import.
+ * Fan Game abilities (12/05/26). Plain data only: data files can't import.
+ * Descriptions are the design sheet's text, word for word.
  * Entries with `inherit: true` change an existing ability; the rest are new.
  */
 export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTable = {

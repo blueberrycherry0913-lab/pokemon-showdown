@@ -95,6 +95,30 @@ export const Scripts: ModdedBattleScriptsData = {
 		}
 	},
 
+	// Champions' stat formula with 0 IVs instead of a fixed 31 (fan game design, 12/05/26).
+	// Without the Level Clause Mod there are no IVs in the formula, so that branch is Champions' as is.
+	statModify(baseStats, set, statName) {
+		if (!this.ruleTable.has('levelclausemod')) {
+			return ChampionsScripts.statModify!.call(this, baseStats, set, statName);
+		}
+		const tr = this.trunc;
+		const stat = baseStats[statName];
+		const evs = set.evs[statName];
+		const level = set.level;
+		const iv = 0;
+		if (statName === 'hp') {
+			return tr((2 * stat + iv + Math.max(2 * evs - 1, 0)) * level / 100) + level + 10;
+		}
+		let value = tr((2 * stat + iv + Math.max(2 * evs - 1, 0)) * level / 100) + 5;
+		const nature = this.dex.natures.get(set.nature);
+		if (nature.plus === statName) {
+			value = tr(tr(value * 110, 16) / 100);
+		} else if (nature.minus === statName) {
+			value = tr(tr(value * 90, 16) / 100);
+		}
+		return value;
+	},
+
 	singleEvent: PokebilitiesScripts.singleEvent,
 	field: {
 		suppressingWeather: PokebilitiesScripts.field!.suppressingWeather,

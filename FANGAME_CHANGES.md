@@ -38,6 +38,7 @@ Previous work (before 12/05/26) is archived in the `pokemon-showdown-archive` / 
 (12/05/26) New "Move Disable" tag: Disable, Encore, Taunt and Torment work as before, but abilities can now block all of them at once
 (12/05/26) New Charm status (will replace infatuation); it has no effect yet
 (12/05/26) New "Projectile" move tag added; no moves have it yet (the move update will assign it)
+(12/05/26) Pokémon now have 0 IVs in every stat instead of 31 (stats are calculated with 0 IVs, in battle and in the teambuilder)
 
 ## Abilities
 (12/05/26) Neutralizing Gas no longer disables its user's other abilities, only other Pokémon's
