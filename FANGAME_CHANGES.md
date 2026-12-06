@@ -36,6 +36,14 @@ Keep the **Current state** section below up to date as well. It's the quick "whe
 
 ## Log
 
+### 2026-12-05 — Client builds its data from this fork; launcher warns about unpushed changes
+**Why:** the client's teambuilder/tooltip data is now built from this repo **on GitHub** (client log, same date: "Build client data from our server fork"). So a server change only shows in the client once it's pushed, which is the user's deliberate rule to keep everything pushed and documented.
+**What changed:** `launch-local.ps1` now checks both repos after building, for uncommitted files and for commits not yet on GitHub (`@{u}..HEAD`). If any exist, it prints a yellow warning: the server will run the local changes, but the teambuilder/tooltips won't show them until they're committed, pushed, and logged. It repeats a reminder at the end and keeps the window open. It only warns; launching continues.
+**Files:** `tools/fangame/launch-local.ps1` (`Get-UnpushedNote` + warning block before "Starting server", reminder at the end).
+**Client counterpart:** client log, same date.
+**How to verify:** edit any tracked file without committing and run a launcher bat. You should see "WARNING: local changes not on GitHub". (Verified: it reported the uncommitted launcher/build-indexes edits before this commit.)
+**Workflow from here:** change server data → add a `FANGAME_CHANGES.md` entry → commit → push → run the bat (the client rebuild picks up the pushed data).
+
 ### 2026-12-05 — Launcher: serve client with the login-relay dev server
 **Why:** auto-login failed with "Wrong password" because browsers block the test client's direct requests to Smogon's login server (no CORS headers). Full diagnosis is in the client log, same date.
 **What changed:** `launch-local.ps1` now starts the client with `node build-tools\fangame-dev-server.js 8080` instead of `npx http-server -a 127.0.0.1 -p 8080 -c-1`. The dev server keeps the same 127.0.0.1-only, no-cache behavior and adds the login relay.

@@ -84,6 +84,24 @@ if (-not $SkipBuild) {
 	} finally { Pop-Location }
 }
 
+# The client's data (teambuilder, tooltips) is built from the server fork ON GITHUB, while the running
+# server uses this local folder. Warn when they can differ: local changes that aren't committed + pushed.
+function Get-UnpushedNote($dir, $label) {
+	$dirty = @(git -C $dir status --porcelain 2>$null).Count
+	$ahead = 0
+	$count = git -C $dir rev-list --count '@{u}..HEAD' 2>$null
+	if ($LASTEXITCODE -eq 0) { $ahead = [int]$count }
+	if ($dirty -or $ahead) { return "$label has $dirty uncommitted file(s) and $ahead unpushed commit(s)." }
+	return $null
+}
+$notes = @((Get-UnpushedNote $ServerDir 'Server'), (Get-UnpushedNote $ClientDir 'Client')) | Where-Object { $_ }
+if ($notes) {
+	Write-Step 'WARNING: local changes not on GitHub'
+	$notes | ForEach-Object { Write-Host $_ -ForegroundColor Yellow }
+	Write-Host 'Client data is built from GitHub, so unpushed SERVER changes will run on the server but' -ForegroundColor Yellow
+	Write-Host 'NOT show in the teambuilder/tooltips. Commit + push (with a FANGAME_CHANGES.md entry), then relaunch.' -ForegroundColor Yellow
+}
+
 Write-Step "Starting server (port $ServerPort) and client (port $ClientPort)"
 Start-Process cmd -ArgumentList '/k', "title Showdown Server && cd /d `"$ServerDir`" && node pokemon-showdown $ServerPort"
 Start-Process cmd -ArgumentList '/k', "title Showdown Client && cd /d `"$ClientDir`" && node build-tools\fangame-dev-server.js $ClientPort"
@@ -124,3 +142,7 @@ foreach ($p in $Profiles) {
 
 Write-Host ''
 Write-Host 'Done. Close the "Showdown Server" and "Showdown Client" windows to shut everything down.' -ForegroundColor Green
+if ($notes) {
+	Write-Host 'Reminder: there are local changes not on GitHub (see the warning above).' -ForegroundColor Yellow
+	Read-Host 'Press Enter to close this window'
+}
