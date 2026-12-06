@@ -25,6 +25,10 @@ Previous work (before 12/05/26) is archived in the `pokemon-showdown-archive` / 
 (12/05/26) New "Ability-Dex" panel: selecting a Pokémon in the teambuilder opens it on the right and lists all of that Pokémon's abilities (display only; battles unchanged)
 (12/05/26) Ability box removed from the teambuilder (abilities are shown in the Ability-Dex instead)
 (12/05/26) Ability-Dex no longer marks Hidden Abilities (that mechanic is being retired)
+(12/05/26) Battle tooltips list all of a Pokémon's abilities instead of one
 
 ## Formats
 (12/05/26) New format "Testing Standard" (copy of Champions National Dex) is now the only selectable format and the default; other formats are hidden, not deleted
+
+## Mechanics
+(12/05/26) All abilities active: in battle, every Pokémon has all of its abilities at once (abilities banned in the format, like Shadow Tag, are left out)

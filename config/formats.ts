@@ -31,9 +31,11 @@ export const Formats: import('../sim/dex-formats').FormatList = [
 	},
 	{
 		// Started as a carbon copy of "[Gen 9 Champions] National Dex" (12/05/26).
+		// The 'fangame' mod builds on 'champions' (data/mods/fangame).
 		name: "[Gen 9] Testing Standard",
-		mod: 'champions',
-		ruleset: ['Standard NatDex'],
+		desc: `Every Pok&eacute;mon has all of its abilities active at once.`,
+		mod: 'fangame',
+		ruleset: ['Standard NatDex', 'All Abilities Active'],
 		banlist: [
 			'ND Uber', 'ND AG', 'Arena Trap', 'Moody', 'Power Construct', 'Shadow Tag', 'King\'s Rock',
 			'Quick Claw', 'Razor Fang', 'Assist', 'Baton Pass', 'Last Respects', 'Shed Tail',
