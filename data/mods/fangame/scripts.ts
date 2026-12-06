@@ -11,7 +11,7 @@
  * so they stay in sync with upstream fixes:
  * - singleEvent: Neutralizing Gas as an innate still suppresses other abilities
  * - field.suppressingWeather: Air Lock / Cloud Nine work as innates
- * - pokemon.ignoringAbility / hasAbility: innates count as having the ability
+ * - pokemon.hasAbility: innates count as having the ability (ignoringAbility is adapted below)
  * - abilities that copy/swap/remove abilities (Trace, Mummy, Wandering Spirit, Receiver,
  *   Power of Alchemy, Neutralizing Gas) and Gastro Acid, applied in init() below
  *   (data files like abilities.ts aren't allowed to import, scripts are)
@@ -36,23 +36,17 @@ function withoutInherit<T extends object>(entry: T): Partial<T> {
 }
 
 /**
- * Fix (12/05/26): in Pokebilities, Neutralizing Gas as an innate removed itself from its
- * own user when it switched in, so it ended immediately. Same as Pokebilities' version
- * otherwise, but the user's own innates are only handled in the first loop (which keeps
- * Neutralizing Gas).
+ * Neutralizing Gas switch-in, based on Pokebilities' version with two fan-game changes:
+ * - Fix (12/05/26): as an innate it removed itself from its own user, so it ended immediately.
+ * - Design (12/05/26): it never disables its user's other abilities, only other Pokemon's
+ *   (Pokebilities removed the user's other innates). See also ignoringAbility below.
  */
 function neutralizingGasSwitchIn(this: Battle, pokemon: Pokemon) {
 	this.add('-ability', pokemon, 'Neutralizing Gas');
 	pokemon.abilityState.ending = false;
 	const strongWeathers = ['desolateland', 'primordialsea', 'deltastream'];
-	// Remove setter's innates before the ability starts
-	if (pokemon.m.innates && !pokemon.hasItem('Ability Shield')) {
-		for (const innate of pokemon.m.innates) {
-			if (this.dex.abilities.get(innate).flags['cantsuppress'] || innate === 'neutralizinggas') continue;
-			pokemon.removeVolatile('ability:' + innate);
-		}
-	}
 	for (const target of this.getAllActive()) {
+		if (target === pokemon) continue; // the user keeps all of its own abilities
 		if (target.hasItem('Ability Shield')) {
 			this.add('-block', target, 'item: Ability Shield');
 			continue;
@@ -71,7 +65,7 @@ function neutralizingGasSwitchIn(this: Battle, pokemon: Pokemon) {
 		if (strongWeathers.includes(target.getAbility().id)) {
 			this.singleEvent('End', this.dex.abilities.get(target.getAbility().id), target.abilityState, target, pokemon, 'neutralizinggas');
 		}
-		if (target.m.innates && target !== pokemon) {
+		if (target.m.innates) {
 			for (const innate of target.m.innates) {
 				if (this.dex.abilities.get(innate).flags['cantsuppress']) continue;
 				target.removeVolatile('ability:' + innate);
@@ -103,7 +97,30 @@ export const Scripts: ModdedBattleScriptsData = {
 	pokemon: {
 		// keep every Champions change (targeting, speed, forme change, volatile clearing)
 		...ChampionsScripts.pokemon,
-		ignoringAbility: PokebilitiesScripts.pokemon!.ignoringAbility,
+		// Pokebilities' version, except a Pokemon with Neutralizing Gas as an extra ability is
+		// never suppressed by its own gas (same as when it's the main ability)
+		ignoringAbility() {
+			if (this.battle.gen >= 5 && !this.isActive) return true;
+
+			// Certain Abilities won't activate while Transformed, even if they ordinarily couldn't be suppressed (e.g. Disguise)
+			if (this.getAbility().flags['notransform'] && this.transformed) return true;
+			if (this.getAbility().flags['cantsuppress']) return false;
+			if (this.volatiles['gastroacid']) return true;
+
+			// Check if any active pokemon have the ability Neutralizing Gas
+			if (this.hasItem('Ability Shield') || this.ability === ('neutralizinggas' as ID) ||
+				this.volatiles['ability:neutralizinggas']) return false;
+			for (const pokemon of this.battle.getAllActive()) {
+				// can't use hasAbility because it would lead to infinite recursion
+				if ((pokemon.m.innates?.includes('neutralizinggas') || pokemon.ability === ('neutralizinggas' as ID)) &&
+					!pokemon.volatiles['gastroacid'] && !pokemon.transformed &&
+					!pokemon.abilityState.ending && !this.volatiles['commanding']) {
+					return true;
+				}
+			}
+
+			return false;
+		},
 		hasAbility: PokebilitiesScripts.pokemon!.hasAbility,
 		transformInto(pokemon, effect) {
 			const transformed = Pokemon.prototype.transformInto.call(this, pokemon, effect ?? undefined);

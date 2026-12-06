@@ -34,3 +34,5 @@ Previous work (before 12/05/26) is archived in the `pokemon-showdown-archive` / 
 
 ## Mechanics
 (12/05/26) All abilities active: in battle, every Pokémon has all of its abilities at once (abilities banned in the format, like Shadow Tag, are left out)
+(12/05/26) No abilities are banned in Testing Standard anymore (Arena Trap, Moody, Power Construct, Shadow Tag, Sand Veil and Snow Cloak are now allowed)
+(12/05/26) Neutralizing Gas no longer disables its user's other abilities, only other Pokémon's
