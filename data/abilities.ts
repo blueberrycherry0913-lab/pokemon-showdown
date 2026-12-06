@@ -1330,7 +1330,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 	flareboost: {
 		onBasePowerPriority: 19,
 		onBasePower(basePower, attacker, defender, move) {
-			if (attacker.status === 'brn' && move.category === 'Special') {
+			if ((attacker.status === 'brn' || attacker.status === 'scr') && move.category === 'Special') {
 				return this.chainModify(1.5);
 			}
 		},
@@ -1847,7 +1847,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 			}
 		},
 		onDamage(damage, target, source, effect) {
-			if (effect?.id === 'brn') {
+			if (effect?.id === 'brn' || effect?.id === 'scr') {
 				return damage / 2;
 			}
 		},
@@ -5006,13 +5006,13 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 			}
 		},
 		onUpdate(pokemon) {
-			if (pokemon.status === 'brn') {
+			if (pokemon.status === 'brn' || pokemon.status === 'scr') {
 				this.add('-activate', pokemon, 'ability: Thermal Exchange');
 				pokemon.cureStatus();
 			}
 		},
 		onSetStatus(status, target, source, effect) {
-			if (status.id !== 'brn') return;
+			if (status.id !== 'brn' && status.id !== 'scr') return;
 			if ((effect as Move)?.status) {
 				this.add('-immune', target, '[from] ability: Thermal Exchange');
 			}
@@ -5410,13 +5410,13 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 			}
 		},
 		onUpdate(pokemon) {
-			if (pokemon.status === 'brn') {
+			if (pokemon.status === 'brn' || pokemon.status === 'scr') {
 				this.add('-activate', pokemon, 'ability: Water Bubble');
 				pokemon.cureStatus();
 			}
 		},
 		onSetStatus(status, target, source, effect) {
-			if (status.id !== 'brn') return;
+			if (status.id !== 'brn' && status.id !== 'scr') return;
 			if ((effect as Move)?.status) {
 				this.add('-immune', target, '[from] ability: Water Bubble');
 			}
@@ -5440,13 +5440,13 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 	},
 	waterveil: {
 		onUpdate(pokemon) {
-			if (pokemon.status === 'brn') {
+			if (pokemon.status === 'brn' || pokemon.status === 'scr') {
 				this.add('-activate', pokemon, 'ability: Water Veil');
 				pokemon.cureStatus();
 			}
 		},
 		onSetStatus(status, target, source, effect) {
-			if (status.id !== 'brn') return;
+			if (status.id !== 'brn' && status.id !== 'scr') return;
 			if ((effect as Move)?.status) {
 				this.add('-immune', target, '[from] ability: Water Veil');
 			}

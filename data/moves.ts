@@ -17381,7 +17381,7 @@ export const Moves: import('../sim/dex-moves').MoveDataTable = {
 			for (const pokemon of move.hitTargets) {
 				// bypasses Shield Dust when hitting multiple targets
 				if (pokemon !== source && pokemon.isActive && (pokemon.removeVolatile('sparklingaria') || numberTargets > 1) &&
-					pokemon.status === 'brn') {
+					(pokemon.status === 'brn' || pokemon.status === 'scr')) {
 					pokemon.cureStatus();
 				}
 			}

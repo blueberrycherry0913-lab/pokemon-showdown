@@ -5,6 +5,9 @@
  * - Poison (psn): 5% max HP per turn, Def and Sp. Def x0.9.
  * - Toxic (tox): 15% max HP per turn (flat, no longer escalating each turn), Def and Sp. Def x0.75.
  * - Getting poisoned again while Poisoned escalates to Toxic (see trySetStatus in scripts.ts).
+ * Burn family (the stock "halve physical damage" burn is disabled for this mod in sim/battle-actions.ts):
+ * - Burn (brn): 5% max HP per turn, Attack x0.75 (ignored by Guts, like stock).
+ * - Scorch (scr): 10% max HP per turn, Attack x0.5. Burned again while Burned escalates to Scorched.
  */
 export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDataTable = {
 	psn: {
@@ -29,6 +32,37 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 		},
 		onModifySpD(spd) {
 			return this.chainModify(0.75);
+		},
+	},
+	brn: {
+		inherit: true,
+		onResidual(pokemon) {
+			this.damage(pokemon.baseMaxhp / 20);
+		},
+		onModifyAtk(atk, pokemon) {
+			if (pokemon.hasAbility('guts')) return;
+			return this.chainModify(0.75);
+		},
+	},
+	scr: {
+		name: 'scr',
+		effectType: 'Status',
+		onStart(target, source, sourceEffect) {
+			if (sourceEffect?.id === 'flameorb') {
+				this.add('-status', target, 'scr', '[from] item: Flame Orb');
+			} else if (sourceEffect?.effectType === 'Ability') {
+				this.add('-status', target, 'scr', '[from] ability: ' + sourceEffect.name, `[of] ${source}`);
+			} else {
+				this.add('-status', target, 'scr');
+			}
+		},
+		onResidualOrder: 10,
+		onResidual(pokemon) {
+			this.damage(pokemon.baseMaxhp / 10);
+		},
+		onModifyAtk(atk, pokemon) {
+			if (pokemon.hasAbility('guts')) return;
+			return this.chainModify(0.5);
 		},
 	},
 	// Replaces infatuation. No effect yet: it only exists so abilities (Aroma Veil) can block it.

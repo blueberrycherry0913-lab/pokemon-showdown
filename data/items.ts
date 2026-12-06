@@ -5100,12 +5100,12 @@ export const Items: import('../sim/dex-items').ItemDataTable = {
 			type: "Grass",
 		},
 		onUpdate(pokemon) {
-			if (pokemon.status === 'brn') {
+			if (pokemon.status === 'brn' || pokemon.status === 'scr') {
 				pokemon.eatItem();
 			}
 		},
 		onEat(pokemon) {
-			if (pokemon.status === 'brn') {
+			if (pokemon.status === 'brn' || pokemon.status === 'scr') {
 				pokemon.cureStatus();
 			}
 		},
@@ -7998,12 +7998,12 @@ export const Items: import('../sim/dex-items').ItemDataTable = {
 			type: "Grass",
 		},
 		onUpdate(pokemon) {
-			if (pokemon.status === 'brn') {
+			if (pokemon.status === 'brn' || pokemon.status === 'scr') {
 				pokemon.eatItem();
 			}
 		},
 		onEat(pokemon) {
-			if (pokemon.status === 'brn') {
+			if (pokemon.status === 'brn' || pokemon.status === 'scr') {
 				pokemon.cureStatus();
 			}
 		},

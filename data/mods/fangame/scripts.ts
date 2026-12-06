@@ -178,11 +178,14 @@ export const Scripts: ModdedBattleScriptsData = {
 			return false;
 		},
 		hasAbility: PokebilitiesScripts.pokemon!.hasAbility,
-		// Status Escalation (12/06/26): a Poisoned Pokemon that gets poisoned again becomes Badly Poisoned (Toxic)
+		// Status Escalation (12/06/26): a Poisoned Pokemon that gets poisoned again becomes Badly Poisoned (Toxic); likewise Burned -> Scorched
 		trySetStatus(status, source = null, sourceEffect = null) {
 			const id = typeof status === 'string' ? status : status.id;
 			if (this.status === 'psn' && (id === 'psn' || id === 'tox')) {
 				return this.setStatus('tox', source, sourceEffect);
+			}
+			if (this.status === 'brn' && (id === 'brn' || id === 'scr')) {
+				return this.setStatus('scr', source, sourceEffect);
 			}
 			return Pokemon.prototype.trySetStatus.call(this, status, source, sourceEffect);
 		},

@@ -202,7 +202,15 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 		alreadyStarted: "  {POKEMON} is already burned!",
 		end: "  {POKEMON}'s burn was healed!",
 		endFromItem: "  {POKEMON}'s {ITEM} healed its burn!",
-		damage: "  {POKEMON} was hurt by its burn!",
+		damage: "  {POKEMON} was hurt by Burn!",
+	},
+	scr: {
+		start: "  {POKEMON} was scorched!",
+		startFromItem: "  {POKEMON} was scorched by the {ITEM}!",
+		end: "#brn",
+		endFromItem: "#brn",
+		alreadyStarted: "#brn",
+		damage: "  {POKEMON} was hurt by Scorch!",
 	},
 	frz: {
 		start: "  {POKEMON} was frozen solid!",
