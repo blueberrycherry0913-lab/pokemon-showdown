@@ -1,5 +1,5 @@
 <#
-  Fan-game local launcher (see FANGAME_CHANGES.md, 2026-12-05).
+  Fan-game local launcher (2026-12-05).
 
   Pulls + builds the server and client, starts the local server (port 8000) and
   the client file server (port 8080), then opens one Brave window per profile,
@@ -99,7 +99,7 @@ if ($notes) {
 	Write-Step 'WARNING: local changes not on GitHub'
 	$notes | ForEach-Object { Write-Host $_ -ForegroundColor Yellow }
 	Write-Host 'Client data is built from GitHub, so unpushed SERVER changes will run on the server but' -ForegroundColor Yellow
-	Write-Host 'NOT show in the teambuilder/tooltips. Commit + push (with a FANGAME_CHANGES.md entry), then relaunch.' -ForegroundColor Yellow
+	Write-Host 'NOT show in the teambuilder/tooltips. Commit + push, then relaunch.' -ForegroundColor Yellow
 }
 
 Write-Step "Starting server (port $ServerPort) and client (port $ClientPort)"
