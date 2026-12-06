@@ -36,6 +36,14 @@ Keep the **Current state** section below up to date as well. It's the quick "whe
 
 ## Log
 
+### 2026-12-05 — Launcher: serve client with the login-relay dev server
+**Why:** auto-login failed with "Wrong password" because browsers block the test client's direct requests to Smogon's login server (no CORS headers). Full diagnosis is in the client log, same date.
+**What changed:** `launch-local.ps1` now starts the client with `node build-tools\fangame-dev-server.js 8080` instead of `npx http-server -a 127.0.0.1 -p 8080 -c-1`. The dev server keeps the same 127.0.0.1-only, no-cache behavior and adds the login relay.
+**Files:** `tools/fangame/launch-local.ps1` (the "Showdown Client" `Start-Process` line).
+**Client counterpart:** client log, "Fix auto-login (Wrong password): local login relay".
+**How to verify:** run a launcher bat. The "Showdown Client" window shows `Fan-game dev server: http://localhost:8080/` and `[relay] ... -> 200` lines as the windows log in.
+**Notes / gotchas:** the passwords in `testclient-key.js` were never wrong; the requests just never reached Smogon.
+
 ### 2026-12-05 — Tester admin accounts + one-click local launchers
 **Why:** quick local testing as TesterPorygon alone, or as TesterPorygon vs TesterRotom in two windows, with both accounts as server admins.
 **What changed:**

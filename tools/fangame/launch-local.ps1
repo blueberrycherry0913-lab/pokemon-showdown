@@ -86,8 +86,9 @@ if (-not $SkipBuild) {
 
 Write-Step "Starting server (port $ServerPort) and client (port $ClientPort)"
 Start-Process cmd -ArgumentList '/k', "title Showdown Server && cd /d `"$ServerDir`" && node pokemon-showdown $ServerPort"
-Start-Process cmd -ArgumentList '/k', "title Showdown Client && cd /d `"$ClientDir`" && npx --yes http-server -a 127.0.0.1 -p $ClientPort -c-1"
-# -a 127.0.0.1: only this PC can reach the client files (config\testclient-key.js holds passwords)
+Start-Process cmd -ArgumentList '/k', "title Showdown Client && cd /d `"$ClientDir`" && node build-tools\fangame-dev-server.js $ClientPort"
+# fangame-dev-server.js (client repo): static files with caching off + login relay to play.pokemonshowdown.com,
+# bound to 127.0.0.1 so only this PC can reach the client files (config\testclient-key.js holds passwords).
 
 if (-not (Wait-Port $ClientPort 60)) { throw "Client file server never came up on port $ClientPort. Check the 'Showdown Client' window." }
 if (-not (Wait-Port $ServerPort 90)) { throw "Server never came up on port $ServerPort. Check the 'Showdown Server' window." }
