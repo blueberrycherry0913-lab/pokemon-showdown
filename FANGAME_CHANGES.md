@@ -49,7 +49,8 @@ Previous work (before 12/05/26) is archived in the `pokemon-showdown-archive` / 
 (12/05/26) New ability Intercepting Vines: immune to non-super-effective Projectile moves (judged on its original typing)
 (12/05/26) Chlorophyll nerfed: Speed x1.1 normally, x1.5 in Harsh Sun (Grass Domain support is set up for later)
 (12/05/26) Thick Fat now also halves Electric-type damage
-(12/05/26) Venusaur and Mega Venusaur reworked: new base stats (Venusaur 105/80/80/110/100/75, Mega 105/145/100/80/110/85) and abilities Intercepting Vines, Chlorophyll, Aroma Veil, Thick Fat (Pokémon can now have more than 4 abilities)
+(12/05/26) Venusaur and Mega Venusaur reworked: new base stats (Venusaur 125/75/75/110/100/65, Mega 110/145/100/80/110/80) and abilities Intercepting Vines, Chlorophyll, Aroma Veil, Thick Fat (Pokémon can now have more than 4 abilities)
 (12/05/26) Ability-Dex redesigned: bigger text, each ability in its own box (bold name, description underneath) that reflows to fit any number of abilities; count reads like "4 Abilities"
 (12/05/26) The five sheet-ready abilities now use the design sheet's descriptions word for word
 (12/05/26) Charizard (and both Megas) and Blastoise (and Mega) have new base stats (stats only for now; abilities and types still to do)
+(12/05/26) Base stats updated again for Venusaur (and Mega), Charizard and Blastoise to match the latest design sheet
