@@ -23,6 +23,8 @@ Previous work (before 12/05/26) is archived in the `pokemon-showdown-archive` / 
 (12/05/26) Custom Background Applied (harbor scene)
 (12/05/26) 2D Sprites Set as Default (instead of 3D models)
 (12/05/26) New "Ability-Dex" panel: selecting a Pokémon in the teambuilder opens it on the right and lists all of that Pokémon's abilities (display only; battles unchanged)
+(12/05/26) Ability box removed from the teambuilder (abilities are shown in the Ability-Dex instead)
+(12/05/26) Ability-Dex no longer marks Hidden Abilities (that mechanic is being retired)
 
 ## Formats
 (12/05/26) New format "Testing Standard" (copy of Champions National Dex) is now the only selectable format and the default; other formats are hidden, not deleted
