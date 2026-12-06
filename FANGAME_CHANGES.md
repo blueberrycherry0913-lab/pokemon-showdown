@@ -17,6 +17,7 @@ Previous work (before 12/05/26) is archived in the `pokemon-showdown-archive` / 
 ## Fixes
 (12/05/26) Fixed the new client failing to connect to a local server
 (12/05/26) Fixed auto-login always saying "wrong password" (login now goes through a local relay)
+(12/05/26) Fixed the teambuilder treating Testing Standard as plain Gen 9; it now uses Champions National Dex's Pokémon, moves and stat points
 
 ## UI/Visual Changes
 (12/05/26) Dark Theme Set as Default
