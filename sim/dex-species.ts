@@ -7,6 +7,10 @@ interface SpeciesAbility {
 	1?: string;
 	H?: string;
 	S?: string;
+	// Fan game (12/05/26): extra slots, since a Pokemon can have more than 4 abilities
+	2?: string;
+	3?: string;
+	4?: string;
 }
 
 export interface SpeciesData extends Partial<Species> {

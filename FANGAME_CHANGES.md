@@ -46,3 +46,4 @@ Previous work (before 12/05/26) is archived in the `pokemon-showdown-archive` / 
 (12/05/26) New ability Intercepting Vines: immune to non-super-effective Projectile moves (judged on its original typing)
 (12/05/26) Chlorophyll nerfed: Speed x1.1 normally, x1.5 in Harsh Sun (Grass Domain support is set up for later)
 (12/05/26) Thick Fat now also halves Electric-type damage
+(12/05/26) Venusaur and Mega Venusaur reworked: new base stats (Venusaur 105/80/80/110/100/75, Mega 105/145/100/80/110/85) and abilities Intercepting Vines, Chlorophyll, Aroma Veil, Thick Fat (Pokémon can now have more than 4 abilities)
