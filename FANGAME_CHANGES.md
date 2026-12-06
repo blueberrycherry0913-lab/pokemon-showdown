@@ -31,6 +31,7 @@ Previous work (before 12/05/26) is archived in the `pokemon-showdown-archive` / 
 (12/05/26) "Ability-Dex" is now the "Pokédex": animated sprite (top left), base stats and total (top right) with a Stats/Compare toggle that colors each stat's change from the official value, then the ability boxes underneath
 (12/05/26) Pokédex: bigger type icons next to the name (the rounded icons the teambuilder uses), narrower stats box, and a new "Defenses" box showing how much damage each type does to that Pokémon (4×, 2×, 1×, ½×, ¼×, 0×)
 (12/05/26) Custom type icon for the new Cosmic type (purple #3A1F7A, rounded star with a small companion star) and its classic flat "COSMIC" label (tooltips, move lists)
+(12/05/26) Pokédex Defenses box has a Fan game / Canon toggle: Canon shows the official type matchups for that Pokémon, without the Cosmic type
 
 ## Formats
 (12/05/26) New format "Testing Standard" (copy of Champions National Dex) is now the only selectable format and the default; other formats are hidden, not deleted
