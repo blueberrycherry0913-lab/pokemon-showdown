@@ -19,6 +19,27 @@ The column value will be ignored for repeat sections.
 
 export const Formats: import('../sim/dex-formats').FormatList = [
 
+	// Fan Game
+	///////////////////////////////////////////////////////////////////
+	// The only selectable format (see FANGAME_SELECTABLE_FORMATS at the bottom of this file).
+	// The client displays it as just "Testing Standard" (it strips "[Gen 9] " from current-gen names).
+	// Named with "[Gen 9]" on purpose: the client assumes format IDs start with "gen", and a bare
+	// "Standard"/"Testing Standard" name would collide with or break that.
+
+	{
+		section: "Fan Game",
+	},
+	{
+		// Started as a carbon copy of "[Gen 9 Champions] National Dex" (12/05/26).
+		name: "[Gen 9] Testing Standard",
+		mod: 'champions',
+		ruleset: ['Standard NatDex'],
+		banlist: [
+			'ND Uber', 'ND AG', 'Arena Trap', 'Moody', 'Power Construct', 'Shadow Tag', 'King\'s Rock',
+			'Quick Claw', 'Razor Fang', 'Assist', 'Baton Pass', 'Last Respects', 'Shed Tail',
+		],
+	},
+
 	// Featured Tiers
 	///////////////////////////////////////////////////////////////////
 
@@ -6103,3 +6124,15 @@ export const Formats: import('../sim/dex-formats').FormatList = [
 		ruleset: ['HP Percentage Mod', 'Cancel Mod', 'Desync Clause Mod', 'Max Team Size = 24', 'Max Move Count = 24', 'Max Level = 9999', 'Default Level = 100'],
 	},
 ];
+
+// Fan Game: hide every format except Testing Standard from the format lists (search, challenge,
+// tournaments). The formats themselves (and their mods/rules/data) still exist; they just can't be
+// picked. To make another format selectable again, add its name here.
+const FANGAME_SELECTABLE_FORMATS = ["[Gen 9] Testing Standard"];
+for (const format of Formats) {
+	if (!('name' in format) || !format.name || FANGAME_SELECTABLE_FORMATS.includes(format.name)) continue;
+	const hidden = format as { searchShow?: boolean, challengeShow?: boolean, tournamentShow?: boolean };
+	hidden.searchShow = false;
+	hidden.challengeShow = false;
+	hidden.tournamentShow = false;
+}
