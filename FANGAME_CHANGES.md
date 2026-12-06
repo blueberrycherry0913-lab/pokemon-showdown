@@ -27,12 +27,34 @@ Keep the **Current state** section below up to date as well. It's the quick "whe
 ## Current state
 
 - Fork is stock Smogon. No custom formats, mechanics, or data yet.
-- Local clone is a fresh clone (2026-12-05) with `core.autocrlf=false`. `config/config.js` is the auto-generated stock default. There's no `usergroups.csv`, so no admin accounts exist yet.
+- Local clone is a fresh clone (2026-12-05) with `core.autocrlf=false`. `config/config.js` is the auto-generated stock default.
+- Admins (local, gitignored `config/usergroups.csv`): **TesterPorygon** and **TesterRotom**, both `~` (Administrator).
+- Local launchers: Desktop `Showdown - TesterPorygon.bat` and `Showdown - Both Testers.bat`, which wrap `tools/fangame/launch-local.ps1`. The older Desktop bats (`launch-showdown*.bat`, `run-bots.bat`) are pre-reset and point at the removed `testclient.html`; don't use them.
 - The VPS (216.128.131.227) is still running the OLD archived build on purpose. Don't run `Update VPS Server.bat` until it's changed from `git pull` to `git fetch` + `git reset --hard origin/master`.
 
 ---
 
 ## Log
+
+### 2026-12-05 — Tester admin accounts + one-click local launchers
+**Why:** quick local testing as TesterPorygon alone, or as TesterPorygon vs TesterRotom in two windows, with both accounts as server admins.
+**What changed:**
+- **Admins:** created the gitignored local `config/usergroups.csv` with `TesterPorygon,~` and `TesterRotom,~`, the same as the pre-reset setup. It's not in git: if the clone is ever recreated, re-create this file.
+- **`tools/fangame/launch-local.ps1`** (new, version-controlled). It runs these steps:
+  1. Stops whatever is listening on ports 8000/8080.
+  2. Unless `-SkipBuild` is passed: `git pull --ff-only` + `node build` on the server, and `git pull --ff-only` + `node build full` on the client.
+  3. Opens a "Showdown Server" window (`node pokemon-showdown 8000`) and a "Showdown Client" window (`npx --yes http-server -a 127.0.0.1 -p 8080 -c-1`, serving the client repo root).
+  4. Waits until both ports answer.
+  5. For each profile, closes that profile's previous Brave window, then opens Brave with an isolated profile folder (`C:\ShowdownProfiles\TesterPorygon` / `TesterRotom`) at `autologin.html?~~localhost:8000#<profile>`. With two profiles the windows open side by side.
+- **Desktop wrappers** (local, not in git): `Showdown - TesterPorygon.bat` (`-Profiles porygon`) and `Showdown - Both Testers.bat` (`-Profiles porygon,rotom`). Extra arguments pass through, e.g. `-SkipBuild`.
+**Files:** `tools/fangame/launch-local.ps1` (new); local only: `config/usergroups.csv`, the two Desktop `.bat` files.
+**Client counterpart:** client log, same date (auto-login hook, `autologin.html`, connection fix).
+**How to verify:** run either bat. The server/client windows open and the Brave window(s) log in. In a chat room, `/groups` or a `~` next to the name confirms admin.
+**Notes / gotchas:**
+- `-a 127.0.0.1` matters: the client's `config/testclient-key.js` holds passwords, and without it http-server would expose them to the local network. The pre-reset bat had that exposure.
+- New browser profile folders were used on purpose. The old `C:\ShowdownProfiles\Porygon` / `Rotom` folders hold pre-reset sessions and teams and are left untouched.
+- `-Profiles porygon,rotom` arrives as a single string through `powershell -File`; the script splits on commas.
+- To add another tester: add an entry to `$ProfileDirs` in the script and to `SHOWDOWN_AUTO_LOGINS` in the client's `config/testclient-key.js`.
 
 ### 2026-12-05 — Full local wipe: fresh re-clone from GitHub
 **Why:** a true ground-up reset with no leftovers. The force-reset alone still left gitignored local files from the old project.
