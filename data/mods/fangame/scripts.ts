@@ -178,6 +178,14 @@ export const Scripts: ModdedBattleScriptsData = {
 			return false;
 		},
 		hasAbility: PokebilitiesScripts.pokemon!.hasAbility,
+		// Status Escalation (12/06/26): a Poisoned Pokemon that gets poisoned again becomes Badly Poisoned (Toxic)
+		trySetStatus(status, source = null, sourceEffect = null) {
+			const id = typeof status === 'string' ? status : status.id;
+			if (this.status === 'psn' && (id === 'psn' || id === 'tox')) {
+				return this.setStatus('tox', source, sourceEffect);
+			}
+			return Pokemon.prototype.trySetStatus.call(this, status, source, sourceEffect);
+		},
 		// Airborne (12/06/26) works like Levitate: not grounded, unless something forces it down
 		isGrounded(negateImmunity = false) {
 			const grounded = Pokemon.prototype.isGrounded.call(this, negateImmunity);

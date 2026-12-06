@@ -348,6 +348,9 @@ interface ModdedBattlePokemon {
 		this: Pokemon, status: string | Condition, source: Pokemon | null,
 		sourceEffect: Effect | null, ignoreImmunities: boolean
 	) => boolean;
+	trySetStatus?: (
+		this: Pokemon, status: string | Condition, source?: Pokemon | null, sourceEffect?: Effect | null
+	) => boolean;
 	takeItem?: (this: Pokemon, source: Pokemon | undefined) => boolean | Item;
 	transformInto?: (this: Pokemon, pokemon: Pokemon, effect: Effect | null) => boolean;
 	useItem?: (this: Pokemon, source?: Pokemon, sourceEffect?: Effect) => boolean;
