@@ -100,6 +100,9 @@ export const Scripts: ModdedBattleScriptsData = {
 			const move = this.modData('Moves', id);
 			move.flags = { ...move.flags, movedisable: 1 };
 		}
+		// "Conditional" move tag (12/06/26): Honorbound blocks these
+		const suckerPunch = this.modData('Moves', 'suckerpunch');
+		suckerPunch.flags = { ...suckerPunch.flags, conditional: 1 };
 		for (const id in PokebilitiesMoves) {
 			const { condition, ...rest } = withoutInherit(PokebilitiesMoves[id as IDEntry]);
 			const move = Object.assign(this.modData('Moves', id), rest);

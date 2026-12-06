@@ -65,5 +65,6 @@ Previous work (before 12/05/26) is archived in the `pokemon-showdown-archive` / 
 (12/05/26) Charizard (and both Megas) and Blastoise (and Mega) have new base stats (stats only for now; abilities and types still to do)
 (12/05/26) Base stats updated again for Venusaur (and Mega), Charizard and Blastoise to match the latest design sheet
 (12/06/26) Charizard is now Fire/Dragon with abilities Burning Soul, Honorbound, No Guard and Airborne; Blastoise has Pressurized Barrel, Shell Armor, Immunity and Heavy Cannon (Mega forms unchanged apart from stats)
-(12/06/26) New abilities: Burning Soul (attack boost scaled by HP: +75% at full, 0% at half, -75% at 1%), Honorbound (Status moves fail for every active Pokémon; "Conditional" moves not defined yet), Airborne (Levitate-style), Pressurized Barrel and Heavy Cannon (need Cannon-tagged moves, none assigned yet)
+(12/06/26) New abilities: Burning Soul (attack boost scaled by HP: +75% at full, 0% at half, -75% at 1%), Honorbound (Status moves and "Conditional"-tagged moves fail for every active Pokémon), Airborne (Levitate-style), Pressurized Barrel and Heavy Cannon (need Cannon-tagged moves, none assigned yet)
 (12/06/26) Shell Armor now also halves damage from Slicing moves; Immunity now also makes the Pokémon immune to Poison-type moves (tagged "Type Immunity", so it shows in the Pokédex Abilities toggle)
+(12/06/26) New "Conditional" move tag: only Sucker Punch has it for now; Honorbound blocks it

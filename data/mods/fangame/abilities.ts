@@ -95,9 +95,9 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		name: "Honorbound",
 		desc: "All Status and Conditional Moves will fail for all Active Pokémon.",
 		shortDesc: "All Status and Conditional Moves will fail for all Active Pokémon.",
-		// Status moves only for now ("Conditional" moves still need a definition from the design sheet)
+		// Status moves and moves tagged "Conditional" (only Sucker Punch so far)
 		onAnyBeforeMove(source, target, move) {
-			if (move.category !== 'Status') return;
+			if (move.category !== 'Status' && !move.flags['conditional']) return;
 			this.add('cant', source, 'ability: Honorbound', move);
 			return false;
 		},
