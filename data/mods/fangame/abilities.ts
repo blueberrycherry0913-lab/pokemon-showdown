@@ -66,6 +66,8 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		inherit: true,
 		desc: "Halves damage from Fire, Ice, and Electric-type Attacks.",
 		shortDesc: "Halves damage from Fire, Ice, and Electric-type Attacks.",
+		// "Type Reduction" tag: shown in the Pokedex's ability-adjusted type chart
+		typeMatchup: { Fire: 0.5, Ice: 0.5, Electric: 0.5 },
 		onSourceModifyAtk(atk, attacker, defender, move) {
 			if (['Ice', 'Fire', 'Electric'].includes(move.type)) {
 				this.debug('Thick Fat weaken');

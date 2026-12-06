@@ -39,6 +39,12 @@ export class Ability extends BasicEffect implements Readonly<BasicEffect> {
 	readonly suppressWeather: boolean;
 	readonly flags: AbilityFlags;
 	declare readonly condition?: ConditionData;
+	/**
+	 * Fan game "Type Reduction" tag (12/06/26): damage multiplier this ability applies to incoming
+	 * attacks of each type (e.g. Thick Fat: Fire/Ice/Electric 0.5). The Pokedex's defensive type
+	 * chart reads it; the ability's own battle code should use the same numbers.
+	 */
+	declare readonly typeMatchup?: { [type: string]: number };
 
 	constructor(data: AnyObject) {
 		super(data);

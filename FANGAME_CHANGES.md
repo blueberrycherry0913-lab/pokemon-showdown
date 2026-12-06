@@ -34,6 +34,7 @@ Previous work (before 12/05/26) is archived in the `pokemon-showdown-archive` / 
 (12/05/26) Pokédex Defenses box has a Fan game / Canon toggle: Canon shows the official type matchups for that Pokémon, without the Cosmic type
 (12/05/26) Pokédex Defenses box hides Rock and Ground (the Fan game view); the Canon view still shows them with their official matchups
 (12/06/26) Type lists (Pokédex Defenses, teambuilder) are now in alphabetical order by the displayed name, with Earth and Cosmic in their proper spots
+(12/06/26) Pokédex Defenses (Fan game view) has an Abilities Off/On toggle: On applies abilities tagged "Type Reduction" to the matchups; only Thick Fat is tagged so far (Venusaur: Fire and Ice 2× becomes 1×, Electric ½× becomes ¼×)
 
 ## Formats
 (12/05/26) New format "Testing Standard" (copy of Champions National Dex) is now the only selectable format and the default; other formats are hidden, not deleted
