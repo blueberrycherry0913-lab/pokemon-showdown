@@ -83,6 +83,17 @@ export const Scripts: ModdedBattleScriptsData = {
 			Object.assign(this.modData('Abilities', id), withoutInherit(PokebilitiesAbilities[id as IDEntry]));
 		}
 		this.modData('Abilities', 'neutralizinggas').onSwitchIn = neutralizingGasSwitchIn;
+		// Rock and Ground are being merged into Earth (12/05/26): neutralize every matchup they take part in.
+		// Only the type keys are zeroed; weather/status immunities (sandstorm etc.) stay as they were.
+		for (const id of Object.keys(this.data.TypeChart)) {
+			const typeData = this.modData('TypeChart', id);
+			const damageTaken = { ...typeData.damageTaken };
+			for (const key in damageTaken) {
+				const merged = id === 'rock' || id === 'ground';
+				if (key === 'Rock' || key === 'Ground' || (merged && /^[A-Z]/.test(key))) damageTaken[key] = 0;
+			}
+			typeData.damageTaken = damageTaken;
+		}
 		// "Move Disable" tag (12/05/26): abilities that block it (Aroma Veil) block all of these
 		for (const id of ['disable', 'encore', 'taunt', 'torment']) {
 			const move = this.modData('Moves', id);
