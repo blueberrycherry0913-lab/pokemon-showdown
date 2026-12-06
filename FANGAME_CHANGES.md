@@ -33,6 +33,7 @@ Previous work (before 12/05/26) is archived in the `pokemon-showdown-archive` / 
 (12/05/26) Custom type icon for the new Cosmic type (purple #3A1F7A, rounded star with a small companion star) and its classic flat "COSMIC" label (tooltips, move lists)
 (12/05/26) Pokédex Defenses box has a Fan game / Canon toggle: Canon shows the official type matchups for that Pokémon, without the Cosmic type
 (12/05/26) Pokédex Defenses box hides Rock and Ground (the Fan game view); the Canon view still shows them with their official matchups
+(12/06/26) Type lists (Pokédex Defenses, teambuilder) are now in alphabetical order by the displayed name, with Earth and Cosmic in their proper spots
 
 ## Formats
 (12/05/26) New format "Testing Standard" (copy of Champions National Dex) is now the only selectable format and the default; other formats are hidden, not deleted
@@ -48,6 +49,7 @@ Previous work (before 12/05/26) is archived in the `pokemon-showdown-archive` / 
 (12/05/26) New type "Earth" (Rock and Ground are merging into it): looks like Ground but says Earth, and every matchup is neutral for now
 (12/05/26) Rock and Ground type matchups are switched off (neutral) but the types still exist, so Pokémon and moves with them keep working until moved to Earth
 (12/06/26) Types renamed (names and icons only; symbols and matchups unchanged): Psychic is now Mind, Flying is Air, Normal is Beast, Fighting is Chi
+(12/06/26) New type chart from the design sheet is in: all 18 types (Earth and Cosmic included) use the sheet's matchups, and the sheet has no immunities, so every immunity (Ghost vs Normal, Ground vs Electric, etc.) is gone
 
 ## Abilities
 (12/05/26) Neutralizing Gas no longer disables its user's other abilities, only other Pokémon's
