@@ -8,11 +8,11 @@ Previous work (before 12/05/26) is archived in the `pokemon-showdown-archive` / 
 ## Project
 (12/05/26) Fresh start: server and client reset to official Pokémon Showdown; old work archived
 (12/05/26) Client teambuilder and dex data now come from our server on GitHub (changes show after pushing)
+(12/05/26) Custom .bat files created to auto launch and run local server with auto-login features
+(12/05/26) Launcher warns when local changes haven't been pushed to GitHub
 
 ## Admin
 (12/05/26) TesterPorygon and TesterRotom added as Admins
-(12/05/26) Custom .bat files created to auto launch and run local server with auto-login features
-(12/05/26) Launcher warns when local changes haven't been pushed to GitHub
 
 ## Fixes
 (12/05/26) Fixed the new client failing to connect to a local server
@@ -31,8 +31,10 @@ Previous work (before 12/05/26) is archived in the `pokemon-showdown-archive` / 
 
 ## Formats
 (12/05/26) New format "Testing Standard" (copy of Champions National Dex) is now the only selectable format and the default; other formats are hidden, not deleted
+(12/05/26) No abilities are banned in Testing Standard anymore (Arena Trap, Moody, Power Construct, Shadow Tag, Sand Veil and Snow Cloak are now allowed)
 
 ## Mechanics
 (12/05/26) All abilities active: in battle, every Pokémon has all of its abilities at once (abilities banned in the format, like Shadow Tag, are left out)
-(12/05/26) No abilities are banned in Testing Standard anymore (Arena Trap, Moody, Power Construct, Shadow Tag, Sand Veil and Snow Cloak are now allowed)
+
+## Abilities
 (12/05/26) Neutralizing Gas no longer disables its user's other abilities, only other Pokémon's
