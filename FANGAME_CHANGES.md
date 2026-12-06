@@ -29,6 +29,7 @@ Previous work (before 12/05/26) is archived in the `pokemon-showdown-archive` / 
 (12/05/26) Ability-Dex no longer marks Hidden Abilities (that mechanic is being retired)
 (12/05/26) Battle tooltips list all of a Pokémon's abilities instead of one
 (12/05/26) "Ability-Dex" is now the "Pokédex": animated sprite (top left), base stats and total (top right) with a Stats/Compare toggle that colors each stat's change from the official value, then the ability boxes underneath
+(12/05/26) Pokédex: bigger type icons next to the name (the rounded icons the teambuilder uses), narrower stats box, and a new "Defenses" box showing how much damage each type does to that Pokémon (4×, 2×, 1×, ½×, ¼×, 0×)
 
 ## Formats
 (12/05/26) New format "Testing Standard" (copy of Champions National Dex) is now the only selectable format and the default; other formats are hidden, not deleted
