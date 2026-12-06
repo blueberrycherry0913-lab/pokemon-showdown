@@ -47,6 +47,7 @@ Previous work (before 12/05/26) is archived in the `pokemon-showdown-archive` / 
 (12/05/26) New type "Cosmic" added: every matchup is neutral for now, and no Pokémon has it yet
 (12/05/26) New type "Earth" (Rock and Ground are merging into it): looks like Ground but says Earth, and every matchup is neutral for now
 (12/05/26) Rock and Ground type matchups are switched off (neutral) but the types still exist, so Pokémon and moves with them keep working until moved to Earth
+(12/06/26) Types renamed (names and icons only; symbols and matchups unchanged): Psychic is now Mind, Flying is Air, Normal is Beast, Fighting is Chi
 
 ## Abilities
 (12/05/26) Neutralizing Gas no longer disables its user's other abilities, only other Pokémon's
