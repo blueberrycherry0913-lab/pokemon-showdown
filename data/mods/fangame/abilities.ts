@@ -3,6 +3,16 @@
  * Descriptions are the design sheet's text, word for word.
  * Entries with `inherit: true` change an existing ability; the rest are new.
  */
+/**
+ * Burning Soul's multiplier for a Pokemon's HP (a full gradient, no jumps): x1.75 at 100% HP,
+ * x1 at 50% HP, x0.25 at 1% HP (linear between those points, never lower than x0.25).
+ */
+function burningSoulMult(hp: number, maxhp: number) {
+	const percent = hp / maxhp * 100;
+	if (percent >= 50) return 1 + 0.75 * (percent - 50) / 50;
+	return Math.max(0.25, 1 - 0.75 * (50 - percent) / 49);
+}
+
 export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTable = {
 	// Stench, renamed and reworked: no longer needs to attack
 	rancidstench: {
@@ -60,6 +70,95 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 				return this.chainModify(1.5);
 			}
 			return this.chainModify(1.1);
+		},
+	},
+	burningsoul: {
+		num: 10003,
+		name: "Burning Soul",
+		desc: "Attacking Stats are boosted by a percentage, based on the Pokémon's Current HP. " +
+			"75% Boost at 100% HP, 0% Boost at 50% HP, and a -75% Debuff at 1%.",
+		shortDesc: "Attacking Stats are boosted by a percentage, based on the Pokémon's Current HP. " +
+			"75% Boost at 100% HP, 0% Boost at 50% HP, and a -75% Debuff at 1%.",
+		onModifyAtkPriority: 5,
+		onModifyAtk(atk, pokemon) {
+			return this.chainModify(burningSoulMult(pokemon.hp, pokemon.maxhp));
+		},
+		onModifySpAPriority: 5,
+		onModifySpA(spa, pokemon) {
+			return this.chainModify(burningSoulMult(pokemon.hp, pokemon.maxhp));
+		},
+		flags: {},
+		rating: 3.5,
+	},
+	honorbound: {
+		num: 10004,
+		name: "Honorbound",
+		desc: "All Status and Conditional Moves will fail for all Active Pokémon.",
+		shortDesc: "All Status and Conditional Moves will fail for all Active Pokémon.",
+		// Status moves only for now ("Conditional" moves still need a definition from the design sheet)
+		onAnyBeforeMove(source, target, move) {
+			if (move.category !== 'Status') return;
+			this.add('cant', source, 'ability: Honorbound', move);
+			return false;
+		},
+		flags: {},
+		rating: 2,
+	},
+	airborne: {
+		// airborneness implemented in scripts.ts (pokemon.isGrounded), like Levitate
+		num: 10005,
+		name: "Airborne",
+		desc: "Airborne by default.",
+		shortDesc: "Airborne by default.",
+		flags: { breakable: 1 },
+		rating: 3.5,
+	},
+	pressurizedbarrel: {
+		// the speed part is in scripts.ts (getActionSpeed)
+		num: 10006,
+		name: "Pressurized Barrel",
+		desc: "Same-type Cannon Attacks act as if the Pokémon has 2.5x Speed. Ignores Speed boosts.",
+		shortDesc: "Same-type Cannon Attacks act as if the Pokémon has 2.5x Speed. Ignores Speed boosts.",
+		flags: {},
+		rating: 2,
+	},
+	heavycannon: {
+		num: 10007,
+		name: "Heavy Cannon",
+		desc: "Increases the Power of Cannon Moves by 25%.",
+		shortDesc: "Increases the Power of Cannon Moves by 25%.",
+		onBasePowerPriority: 23,
+		onBasePower(basePower, attacker, defender, move) {
+			if (move.flags['cannon']) {
+				this.debug('Heavy Cannon boost');
+				return this.chainModify(1.25);
+			}
+		},
+		flags: {},
+		rating: 3,
+	},
+	shellarmor: {
+		inherit: true,
+		desc: "Immune to Critical Hits, and halves damage from Slicing Moves.",
+		shortDesc: "Immune to Critical Hits, and halves damage from Slicing Moves.",
+		onSourceModifyDamage(damage, source, target, move) {
+			if (move.flags['slicing']) {
+				this.debug('Shell Armor weaken');
+				return this.chainModify(0.5);
+			}
+		},
+	},
+	immunity: {
+		inherit: true,
+		desc: "Immune to Poison-type Moves; also immune to Poison and Toxic.",
+		shortDesc: "Immune to Poison-type Moves; also immune to Poison and Toxic.",
+		// "Type Immunity" tag: shown in the Pokedex's ability-adjusted type chart
+		typeMatchup: { Poison: 0 },
+		onTryHit(target, source, move) {
+			if (target !== source && move.type === 'Poison') {
+				this.add('-immune', target, '[from] ability: Immunity');
+				return null;
+			}
 		},
 	},
 	thickfat: {

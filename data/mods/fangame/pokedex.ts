@@ -1,4 +1,6 @@
 /** Fan Game species changes (12/05/26): Stench is now Rancid Stench. Ability slots only. */
+const CHARIZARD_ABILITIES = { 0: "Burning Soul", 1: "Honorbound", 2: "No Guard", 3: "Airborne" };
+const BLASTOISE_ABILITIES = { 0: "Pressurized Barrel", 1: "Shell Armor", 2: "Immunity", 3: "Heavy Cannon" };
 const VENUSAUR_ABILITIES = {
 	0: "Intercepting Vines", 1: "Chlorophyll", 2: "Aroma Veil", 3: "Thick Fat",
 };
@@ -25,11 +27,20 @@ export const Pokedex: import('../../../sim/dex-species').ModdedSpeciesDataTable 
 		baseStats: { hp: 110, atk: 145, def: 100, spa: 80, spd: 110, spe: 80 },
 		abilities: VENUSAUR_ABILITIES,
 	},
-	// Charizard and Blastoise lines: stats only (abilities and types come later), from the design sheet's Reborn rows
-	charizard: { inherit: true, baseStats: { hp: 100, atk: 90, def: 70, spa: 125, spd: 60, spe: 105 } },
+	// Charizard and Blastoise lines, from the design sheet's Reborn rows. The Megas only have new stats so far.
+	charizard: {
+		inherit: true,
+		types: ["Fire", "Dragon"],
+		baseStats: { hp: 100, atk: 90, def: 70, spa: 125, spd: 60, spe: 105 },
+		abilities: CHARIZARD_ABILITIES,
+	},
 	charizardmegax: { inherit: true, baseStats: { hp: 90, atk: 150, def: 95, spa: 90, spd: 85, spe: 115 } },
 	charizardmegay: { inherit: true, baseStats: { hp: 90, atk: 90, def: 85, spa: 150, spd: 95, spe: 115 } },
-	blastoise: { inherit: true, baseStats: { hp: 110, atk: 75, def: 125, spa: 105, spd: 80, spe: 55 } },
+	blastoise: {
+		inherit: true,
+		baseStats: { hp: 110, atk: 75, def: 125, spa: 105, spd: 80, spe: 55 },
+		abilities: BLASTOISE_ABILITIES,
+	},
 	// the sheet's "Blastoise-Mega Y" (Reborn) is the existing Mega Blastoise
 	blastoisemega: { inherit: true, baseStats: { hp: 100, atk: 75, def: 120, spa: 150, spd: 115, spe: 65 } },
 };

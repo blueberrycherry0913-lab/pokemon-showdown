@@ -18,6 +18,7 @@
  * transformInto and formeChange are wrapped here instead of copied, because
  * Champions has its own formeChange and Pokebilities' copies are older.
  */
+import { Battle } from '../../../sim/battle';
 import { Pokemon } from '../../../sim/pokemon';
 import { Scripts as ChampionsScripts } from '../champions/scripts';
 import { Scripts as PokebilitiesScripts } from '../pokebilities/scripts';
@@ -130,6 +131,18 @@ export const Scripts: ModdedBattleScriptsData = {
 		return value;
 	},
 
+	// Pressurized Barrel (12/06/26): same-type Cannon moves are ordered as if the user had 2.5x of its
+	// Speed, ignoring Speed boosts. Everything else is the normal order.
+	getActionSpeed(action) {
+		Battle.prototype.getActionSpeed.call(this, action);
+		const pokemon: Pokemon | undefined = action.pokemon;
+		if (action.choice !== 'move' || !pokemon || !pokemon.hasAbility('pressurizedbarrel')) return;
+		const move = this.dex.moves.get(action.move.id);
+		if (!move.flags['cannon'] || !pokemon.hasType(move.type)) return;
+		const speed = pokemon.getStat('spe', true, false) * 2.5;
+		action.speed = this.field.getPseudoWeather('trickroom') ? -speed : speed;
+	},
+
 	singleEvent: PokebilitiesScripts.singleEvent,
 	field: {
 		suppressingWeather: PokebilitiesScripts.field!.suppressingWeather,
@@ -162,6 +175,16 @@ export const Scripts: ModdedBattleScriptsData = {
 			return false;
 		},
 		hasAbility: PokebilitiesScripts.pokemon!.hasAbility,
+		// Airborne (12/06/26) works like Levitate: not grounded, unless something forces it down
+		isGrounded(negateImmunity = false) {
+			const grounded = Pokemon.prototype.isGrounded.call(this, negateImmunity);
+			if (grounded !== true || !this.hasAbility('airborne') || this.battle.suppressingAbility(this)) return grounded;
+			const item = this.ignoringItem() ? '' : this.item;
+			if ('gravity' in this.battle.field.pseudoWeather || 'ingrain' in this.volatiles ||
+				'smackdown' in this.volatiles || item === 'ironball') return grounded;
+			if ('magnetrise' in this.volatiles || 'telekinesis' in this.volatiles) return false;
+			return null;
+		},
 		transformInto(pokemon, effect) {
 			const transformed = Pokemon.prototype.transformInto.call(this, pokemon, effect ?? undefined);
 			if (!transformed || this.battle.gen <= 2) return transformed;
