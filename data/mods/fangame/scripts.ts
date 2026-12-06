@@ -83,6 +83,11 @@ export const Scripts: ModdedBattleScriptsData = {
 			Object.assign(this.modData('Abilities', id), withoutInherit(PokebilitiesAbilities[id as IDEntry]));
 		}
 		this.modData('Abilities', 'neutralizinggas').onSwitchIn = neutralizingGasSwitchIn;
+		// "Move Disable" tag (12/05/26): abilities that block it (Aroma Veil) block all of these
+		for (const id of ['disable', 'encore', 'taunt', 'torment']) {
+			const move = this.modData('Moves', id);
+			move.flags = { ...move.flags, movedisable: 1 };
+		}
 		for (const id in PokebilitiesMoves) {
 			const { condition, ...rest } = withoutInherit(PokebilitiesMoves[id as IDEntry]);
 			const move = Object.assign(this.modData('Moves', id), rest);

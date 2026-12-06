@@ -30,6 +30,8 @@ interface MoveFlags {
 	bypasssub?: 1; // Ignores a target's substitute.
 	bite?: 1; // Power is multiplied by 1.5 when used by a Pokemon with the Ability Strong Jaw.
 	bullet?: 1; // Has no effect on Pokemon with the Ability Bulletproof.
+	movedisable?: 1; // Fan game: "Move Disable" effect (Taunt, Encore, ...); Aroma Veil blocks it.
+	projectile?: 1; // Fan game: projectile move; Intercepting Vines blocks it if not super effective.
 	cantusetwice?: 1; // The user cannot select this move after a previous successful use.
 	charge?: 1; // The user is unable to make a move between turns.
 	contact?: 1; // Makes contact.

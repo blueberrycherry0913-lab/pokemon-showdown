@@ -34,7 +34,15 @@ Previous work (before 12/05/26) is archived in the `pokemon-showdown-archive` / 
 (12/05/26) No abilities are banned in Testing Standard anymore (Arena Trap, Moody, Power Construct, Shadow Tag, Sand Veil and Snow Cloak are now allowed)
 
 ## Mechanics
-(12/05/26) All abilities active: in battle, every Pokémon has all of its abilities at once (abilities banned in the format, like Shadow Tag, are left out)
+(12/05/26) All abilities active: in battle, every Pokémon has all of its abilities at once
+(12/05/26) New "Move Disable" tag: Disable, Encore, Taunt and Torment work as before, but abilities can now block all of them at once
+(12/05/26) New Charm status (will replace infatuation); it has no effect yet
+(12/05/26) New "Projectile" move tag added; no moves have it yet (the move update will assign it)
 
 ## Abilities
 (12/05/26) Neutralizing Gas no longer disables its user's other abilities, only other Pokémon's
+(12/05/26) Stench is now Rancid Stench: every turn, other Pokemon without it have a 25% chance to flinch (no attack needed)
+(12/05/26) Aroma Veil now also protects against Charm, all Move Disable effects and Rancid Stench
+(12/05/26) New ability Intercepting Vines: immune to non-super-effective Projectile moves (judged on its original typing)
+(12/05/26) Chlorophyll nerfed: Speed x1.1 normally, x1.5 in Harsh Sun (Grass Domain support is set up for later)
+(12/05/26) Thick Fat now also halves Electric-type damage
