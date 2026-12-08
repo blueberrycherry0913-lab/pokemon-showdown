@@ -193,15 +193,30 @@ export const Scripts: ModdedBattleScriptsData = {
 			}
 			return Pokemon.prototype.trySetStatus.call(this, status, source, sourceEffect);
 		},
-		// Airborne (12/06/26) works like Levitate: not grounded, unless something forces it down
-		isGrounded(negateImmunity = false) {
-			const grounded = Pokemon.prototype.isGrounded.call(this, negateImmunity);
-			if (grounded !== true || !this.hasAbility('airborne') || this.battle.suppressingAbility(this)) return grounded;
+		// Airborne / Grounded states (12/07/26). Every Pokemon is Grounded by default. Air type (Flying), Levitate,
+		// the Airborne ability, Magnet Rise, Telekinesis and Air Balloon make it Airborne (Gravity, Ingrain, Smack Down
+		// and Iron Ball force Grounded), all decided by getState(). The state does nothing by itself: canon's "not
+		// grounded" effects (Ground immunity, hazards, terrain, Arena Trap...) are switched off, so isGrounded()
+		// always says true here. The only rule so far is the "Grounded" move tag, which can't hit an Airborne target
+		// (see runImmunity), and no move carries it yet.
+		isGrounded() {
+			return true;
+		},
+		getState() {
+			if (Pokemon.prototype.isGrounded.call(this) !== true) return 'Airborne';
+			if (!this.hasAbility('airborne') || this.battle.suppressingAbility(this)) return 'Grounded';
+			// the same things that force Grounded in canon's isGrounded also override the ability
 			const item = this.ignoringItem() ? '' : this.item;
 			if ('gravity' in this.battle.field.pseudoWeather || 'ingrain' in this.volatiles ||
-				'smackdown' in this.volatiles || item === 'ironball') return grounded;
-			if ('magnetrise' in this.volatiles || 'telekinesis' in this.volatiles) return false;
-			return null;
+				'smackdown' in this.volatiles || item === 'ironball') return 'Grounded';
+			return 'Airborne';
+		},
+		runImmunity(source, message) {
+			if (typeof source !== 'string' && source.flags['grounded'] && this.getState() === 'Airborne') {
+				if (message) this.battle.add('-immune', this);
+				return false;
+			}
+			return Pokemon.prototype.runImmunity.call(this, source, message);
 		},
 		transformInto(pokemon, effect) {
 			const transformed = Pokemon.prototype.transformInto.call(this, pokemon, effect ?? undefined);

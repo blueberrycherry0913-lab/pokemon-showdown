@@ -2181,6 +2181,15 @@ export class Pokemon {
 		return item !== 'airballoon';
 	}
 
+	/**
+	 * Fan game "state": every Pokemon is 'Grounded' unless something makes it 'Airborne'. Canon's isGrounded()
+	 * already decides this (Gravity, Ingrain, Smack Down and Iron Ball force Grounded; Flying type, Levitate,
+	 * Magnet Rise, Telekinesis and Air Balloon make it Airborne), so this just names its result.
+	 */
+	getState(): 'Grounded' | 'Airborne' {
+		return this.isGrounded() === true ? 'Grounded' : 'Airborne'; // fan game overrides this (see its scripts.ts)
+	}
+
 	isSemiInvulnerable() {
 		return (this.volatiles['fly'] || this.volatiles['bounce'] || this.volatiles['dive'] || this.volatiles['dig'] ||
 			this.volatiles['phantomforce'] || this.volatiles['shadowforce'] || this.isSkyDropped());

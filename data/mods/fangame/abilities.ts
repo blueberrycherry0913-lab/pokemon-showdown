@@ -105,7 +105,7 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		rating: 2,
 	},
 	airborne: {
-		// airborneness implemented in scripts.ts (pokemon.isGrounded), like Levitate
+		// the Airborne state is implemented in scripts.ts (pokemon.getState); on its own it has no other effect yet (same for Levitate and Air types)
 		num: 10005,
 		name: "Airborne",
 		desc: "Airborne by default.",

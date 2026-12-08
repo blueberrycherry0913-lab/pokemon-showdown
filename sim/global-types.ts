@@ -348,6 +348,7 @@ interface ModdedBattlePokemon {
 		this: Pokemon, status: string | Condition, source: Pokemon | null,
 		sourceEffect: Effect | null, ignoreImmunities: boolean
 	) => boolean;
+	getState?: (this: Pokemon) => 'Grounded' | 'Airborne';
 	trySetStatus?: (
 		this: Pokemon, status: string | Condition, source?: Pokemon | null, sourceEffect?: Effect | null
 	) => boolean;

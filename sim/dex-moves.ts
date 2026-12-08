@@ -32,6 +32,7 @@ interface MoveFlags {
 	bullet?: 1; // Has no effect on Pokemon with the Ability Bulletproof.
 	movedisable?: 1; // Fan game: "Move Disable" effect (Taunt, Encore, ...); Aroma Veil blocks it.
 	conditional?: 1; // Fan game: "Conditional" move (only Sucker Punch for now); Honorbound blocks it.
+	grounded?: 1; // Fan game: "Grounded" move; it can't hit an Airborne target (no move carries it yet).
 	cannon?: 1; // Fan game: cannon move; Heavy Cannon and Pressurized Barrel use it.
 	projectile?: 1; // Fan game: projectile move; Intercepting Vines blocks it if not super effective.
 	cantusetwice?: 1; // The user cannot select this move after a previous successful use.
