@@ -21,7 +21,7 @@ import { Pokemon, type EffectState, RESTORATIVE_BERRIES } from './pokemon';
 import { PRNG, type PRNGSeed } from './prng';
 import { type MoveRequest, type ChoiceRequest, Side } from './side';
 import { State } from './state';
-import { BattleQueue, type Action } from './battle-queue';
+import { BattleQueue, type Action, type MoveAction } from './battle-queue';
 import { BattleActions } from './battle-actions';
 import { Utils } from '../lib/utils';
 declare const __version: any;
@@ -113,6 +113,30 @@ type Part = string | number | boolean | Pokemon | Side | Effect | Move | null | 
 // An individual Side's request state is encapsulated in its `activeRequest` field.
 export type RequestState = 'teampreview' | 'move' | 'switch' | '';
 
+interface SpeedTiePokemonState {
+	hp: number;
+	boosts: BoostsTable;
+	status: ID;
+	statusState: EffectState;
+	volatiles: { [id: string]: EffectState };
+	item: ID;
+	itemState: EffectState;
+	ability: ID;
+	abilityState: EffectState;
+	types: string[];
+	addedType: string;
+	terastallized: string | undefined;
+}
+interface SpeedTieSnapshot {
+	pokemon: Map<Pokemon, SpeedTiePokemonState>;
+	weather: ID;
+	weatherState: EffectState;
+	terrain: ID;
+	terrainState: EffectState;
+	pseudoWeather: { [id: string]: EffectState };
+	sideConditions: Map<Side, { [id: string]: EffectState }>;
+}
+
 export class Battle {
 	readonly id: ID;
 	readonly debugMode: boolean;
@@ -163,6 +187,23 @@ export class Battle {
 	started: boolean;
 	ended: boolean;
 	winner?: string;
+	/**
+	 * Fan game Speed Tie (12/08/26): opposing moves that tie on priority and Speed resolve simultaneously. Inert in
+	 * stock Showdown: only a mod's resolveSpeedTie() tags move actions with `speedTie`.
+	 */
+	speedTieCounter = 0;
+	/** group id of the tied moves currently being resolved (faints and switches are held until the last one has moved) */
+	speedTieGroup: number | null = null;
+	/** the log lines of each tied move so far, held back so they can be interleaved */
+	speedTieSegments: string[][] = [];
+	speedTieLogStart = 0;
+	/** true while resolving the held faints of a Speed Tie in which both sides lost a Pokemon: no side wins */
+	speedTieDraw = false;
+	/** the state of everything on the field when the tie began; later tied moves work out their numbers from it */
+	speedTieSnapshot: SpeedTieSnapshot | null = null;
+	speedTieFreezing = false;
+	/** "pre-clash state" readout lines for the tied move that is about to run */
+	speedTieNotes: string[] = [];
 
 	effect: Effect;
 	effectState: EffectState;
@@ -451,6 +492,11 @@ export class Battle {
 			0;
 	}
 
+	/** Orders `list[start..end)`, which are all tied. The games shuffle; the fan game mod resolves move ties simultaneously. */
+	resolveSpeedTie<T extends AnyObject>(list: T[], start: number, end: number) {
+		this.prng.shuffle(list, start, end);
+	}
+
 	/** Sort a list, resolving speed ties the way the games do. */
 	speedSort<T extends AnyObject>(list: T[], comparator: (a: T, b: T) => number = this.comparePriority) {
 		if (list.length < 2) return;
@@ -479,7 +525,7 @@ export class Battle {
 				}
 			}
 			if (nextIndexes.length > 1) {
-				this.prng.shuffle(list, sorted, sorted + nextIndexes.length);
+				this.resolveSpeedTie(list, sorted, sorted + nextIndexes.length);
 			}
 			sorted += nextIndexes.length;
 		}
@@ -2597,6 +2643,8 @@ export class Battle {
 		checkWin?: boolean,
 	} = {}): boolean | undefined {
 		if (this.ended) return;
+		// Speed Tie: faints wait until every tied move has been used
+		if (this.speedTieGroup !== null) return false;
 		if (this.gen <= 4 && this.getAllActive().some(pokemon => typeof pokemon.switchFlag === 'string')) {
 			// Keep pivot faints pending, except during the pivot's own initial blackout check
 			const pokemon = this.activePokemon;
@@ -2687,6 +2735,11 @@ export class Battle {
 
 	checkWin(faintData?: Battle['faintQueue'][0]) {
 		if (this.sides.every(side => !side.pokemonLeft)) {
+			if (this.speedTieDraw) {
+				this.add('message', 'The last Pokémon of both sides fainted in the same Speed Tie, so the battle is a Draw.');
+				this.win(null);
+				return true;
+			}
 			this.win(faintData && this.gen > 4 ? faintData.target.side : null);
 			return true;
 		}
@@ -2744,6 +2797,204 @@ export class Battle {
 		}
 	}
 
+	/** Starts (or joins) a Speed Tie; returns false if the move has no live partner left and is just a normal move. */
+	speedTieEnter(action: MoveAction) {
+		const group = action.speedTie!.group;
+		if (this.speedTieGroup !== group) {
+			const members = [action, ...this.queue.list.filter(
+				a => a.choice === 'move' && a.speedTie?.group === group
+			) as MoveAction[]].filter(a => a.pokemon.isActive && !a.pokemon.fainted);
+			if (members.length < 2) return false;
+			const names = members.map(a => `<strong>${Utils.escapeHTML(a.pokemon.name)}</strong>`);
+			const banner = [
+				`<div class="broadcast-blue" style="text-align:center;padding:6px 10px">`,
+				`<strong style="font-size:14pt">⚡ Speed Tie!</strong><br/>`,
+				`${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} are Speed Tied at ${action.speed} Speed! `,
+				`They act at the same time: no one is knocked out, switched or phazed until all of them have moved.</div>`,
+			];
+			this.add('html', banner.join(''));
+			this.add('');
+			this.speedTieGroup = group;
+			this.speedTieSegments = [];
+			this.speedTieSnapshot = this.speedTieTake();
+		}
+		this.speedTieNotes = this.speedTieDescribePending(action.pokemon);
+		this.speedTieLogStart = this.log.length;
+		return true;
+	}
+
+	/** Records the state that the moves of a Speed Tie are worked out from. */
+	speedTieTake(): SpeedTieSnapshot {
+		const pokemon = new Map<Pokemon, SpeedTiePokemonState>();
+		for (const p of this.getAllActive(true)) {
+			pokemon.set(p, {
+				hp: p.hp, boosts: { ...p.boosts }, status: p.status, statusState: p.statusState,
+				volatiles: { ...p.volatiles }, item: p.item, itemState: p.itemState, ability: p.ability,
+				abilityState: p.abilityState, types: p.types, addedType: p.addedType, terastallized: p.terastallized,
+			});
+		}
+		return {
+			pokemon, weather: this.field.weather, weatherState: this.field.weatherState,
+			terrain: this.field.terrain, terrainState: this.field.terrainState,
+			pseudoWeather: { ...this.field.pseudoWeather },
+			sideConditions: new Map(this.sides.map(side => [side, { ...side.sideConditions }])),
+		};
+	}
+
+	/** Readout lines (one per Pokemon that the clash has already changed) for the tied move `mover` is about to use. */
+	speedTieDescribePending(mover: Pokemon): string[] {
+		const snap = this.speedTieSnapshot;
+		if (!snap || !this.speedTieSegments.length) return [];
+		const lines: string[] = [];
+		for (const [p, s] of snap.pokemon) {
+			if (!p.isActive) continue;
+			const what: string[] = [];
+			if (p.status !== s.status && p.status) what.push(this.dex.conditions.get(p.status).name);
+			if (p.hp < s.hp) what.push('lost HP');
+			if (p.hp > s.hp) what.push('healed HP');
+			if ((Object.keys(p.boosts) as BoostID[]).some(k => p.boosts[k] !== s.boosts[k])) what.push('stat changes');
+			if (p.item !== s.item) what.push('item change');
+			for (const id of Object.keys(p.volatiles)) {
+				if (!(id in s.volatiles)) what.push(this.dex.conditions.get(id).name || id);
+			}
+			if (!what.length) continue;
+			lines.push(`|-activate|${mover}|Speed Tie|[of] ${p}|[variant] ${p === mover ? 'Pending' : 'PendingFoe'}|[name] ${what.join(', ')}`);
+		}
+		return lines;
+	}
+
+	/**
+	 * Runs `fn` (a damage, accuracy or "can it move?" calculation of a tied move) against the state from before the tie
+	 * began, so effects of the other tied moves that "haven't taken hold yet" (a burn, lost HP, stat changes...) are not
+	 * counted. Whatever `fn` itself changed is kept and everything else goes back to the live state afterwards.
+	 * Nothing is hidden for the first tied move, and outside a Speed Tie this just runs `fn`.
+	 */
+	speedTieFrozen<T>(fn: () => T): T {
+		const snap = this.speedTieSnapshot;
+		if (!snap || this.speedTieFreezing || !this.speedTieSegments.length) return fn();
+		this.speedTieFreezing = true;
+		const live = this.speedTieTake();
+		const hidden = new Map<Pokemon, { [id: string]: EffectState }>();
+		for (const [p, s] of snap.pokemon) {
+			p.hp = s.hp;
+			for (const k of Object.keys(s.boosts) as BoostID[]) p.boosts[k] = s.boosts[k];
+			p.status = s.status; p.statusState = s.statusState;
+			p.item = s.item; p.itemState = s.itemState;
+			p.ability = s.ability; p.abilityState = s.abilityState;
+			p.types = s.types; p.addedType = s.addedType; p.terastallized = s.terastallized;
+			const added: { [id: string]: EffectState } = {};
+			for (const id of Object.keys(p.volatiles)) {
+				if (!(id in s.volatiles)) { added[id] = p.volatiles[id]; delete p.volatiles[id]; }
+			}
+			hidden.set(p, added);
+		}
+		const hide = (current: { [id: string]: EffectState }, before: { [id: string]: EffectState }) => {
+			const added: { [id: string]: EffectState } = {};
+			for (const id of Object.keys(current)) {
+				if (!(id in before)) { added[id] = current[id]; delete current[id]; }
+			}
+			return added;
+		};
+		const restore = (current: { [id: string]: EffectState }, added: { [id: string]: EffectState }) => {
+			for (const id in added) if (!(id in current)) current[id] = added[id];
+		};
+		const fieldHidden = hide(this.field.pseudoWeather, snap.pseudoWeather);
+		const sideHidden = new Map<Side, { [id: string]: EffectState }>();
+		for (const side of this.sides) sideHidden.set(side, hide(side.sideConditions, snap.sideConditions.get(side)!));
+		const fieldWas = {
+			weather: this.field.weather, weatherState: this.field.weatherState,
+			terrain: this.field.terrain, terrainState: this.field.terrainState,
+		};
+		this.field.weather = snap.weather; this.field.weatherState = snap.weatherState;
+		this.field.terrain = snap.terrain; this.field.terrainState = snap.terrainState;
+		try {
+			return fn();
+		} finally {
+			// "unchanged by fn" -> back to live; "changed by fn" -> keep (numbers keep the live value plus fn's change)
+			const keep = <K>(now: K, frozen: K, was: K) => (now === frozen ? was : now);
+			for (const [p, s] of snap.pokemon) {
+				const l = live.pokemon.get(p)!;
+				p.hp = Math.max(0, Math.min(p.maxhp, l.hp + (p.hp - s.hp)));
+				for (const k of Object.keys(s.boosts) as BoostID[]) p.boosts[k] = l.boosts[k] + (p.boosts[k] - s.boosts[k]);
+				p.status = keep(p.status, s.status, l.status); p.statusState = keep(p.statusState, s.statusState, l.statusState);
+				p.item = keep(p.item, s.item, l.item); p.itemState = keep(p.itemState, s.itemState, l.itemState);
+				p.ability = keep(p.ability, s.ability, l.ability);
+				p.abilityState = keep(p.abilityState, s.abilityState, l.abilityState);
+				p.types = keep(p.types, s.types, l.types); p.addedType = keep(p.addedType, s.addedType, l.addedType);
+				p.terastallized = keep(p.terastallized, s.terastallized, l.terastallized);
+				restore(p.volatiles, hidden.get(p)!);
+			}
+			restore(this.field.pseudoWeather, fieldHidden);
+			for (const side of this.sides) restore(side.sideConditions, sideHidden.get(side)!);
+			this.field.weather = keep(this.field.weather, snap.weather, fieldWas.weather);
+			this.field.weatherState = keep(this.field.weatherState, snap.weatherState, fieldWas.weatherState);
+			this.field.terrain = keep(this.field.terrain, snap.terrain, fieldWas.terrain);
+			this.field.terrainState = keep(this.field.terrainState, snap.terrainState, fieldWas.terrainState);
+			this.speedTieFreezing = false;
+		}
+	}
+
+	/** Takes the log of the tied move that just ran out of the main log, to be interleaved in speedTieFinish(). */
+	speedTieCapture() {
+		const lines = this.log.splice(this.speedTieLogStart);
+		if (this.speedTieNotes.length) {
+			// the notes explain the numbers of the move that was just used, so they go right under its |move| line
+			const at = lines.findIndex(l => l.startsWith('|move|'));
+			lines.splice(at < 0 ? 0 : at + 1, 0, ...this.speedTieNotes);
+			this.speedTieNotes = [];
+		}
+		this.speedTieSegments.push(lines);
+	}
+
+	speedTieMovesLeft(group: number) {
+		return this.queue.list.some(a => (
+			a.choice === 'move' && a.speedTie?.group === group && a.pokemon.isActive && !a.pokemon.fainted
+		));
+	}
+
+	/**
+	 * Closes the current Speed Tie: writes the held logs back so every attack plays at once, then lets faints resolve.
+	 * Log order: every "X used Y!" line (each tagged [simult] except the last), then every move's effects
+	 * (tagged the same way), so the client animates the attacks together and drops HP bars together.
+	 */
+	speedTieFinish() {
+		const segments = this.speedTieSegments;
+		this.speedTieGroup = null;
+		this.speedTieSnapshot = null;
+		this.speedTieNotes = [];
+		this.speedTieSegments = [];
+		// only HP/status style minor lines are tagged: a [simult] on a |move| (Metronome...) or |html| line would be wrong
+		const tag = (line: string) => (line.startsWith('|-') && !line.startsWith('|-message|') ? line + '|[simult]' : line);
+		const parts = segments.map(lines => {
+			const at = lines.findIndex(l => l.startsWith('|move|'));
+			return at < 0 ? { pre: lines, move: null, after: [] as string[] } :
+				{ pre: lines.slice(0, at), move: lines[at], after: lines.slice(at + 1) };
+		});
+		const lastMover = parts.map(p => !!p.move).lastIndexOf(true);
+		for (const [i, part] of parts.entries()) {
+			this.log.push(...part.pre);
+			if (part.move) this.log.push(i === lastMover ? part.move : part.move + '|[simult]');
+		}
+		const lastAfter = parts.map(p => p.after.length > 0).lastIndexOf(true);
+		for (const [i, part] of parts.entries()) {
+			const lines = part.after;
+			for (let k = 0; k < lines.length; k++) {
+				const line = lines[k];
+				if (i === lastAfter) {
+					this.log.push(line);
+				} else if (line.startsWith('|split|')) {
+					this.log.push(line);
+					if (++k < lines.length) this.log.push(tag(lines[k]));
+					if (++k < lines.length) this.log.push(lines[k] ? tag(lines[k]) : lines[k]);
+				} else {
+					this.log.push(tag(line));
+				}
+			}
+		}
+		// both sides lose a Pokemon in the same tie: if that empties both teams it is a Draw, not a win
+		this.speedTieDraw = new Set(this.faintQueue.map(f => f.target.side)).size >= 2;
+	}
+
 	runAction(action: Action) {
 		const pokemonOriginalHP = action.pokemon?.hp;
 		let residualPokemon: (readonly [Pokemon, number])[] = [];
@@ -2784,14 +3035,27 @@ export class Battle {
 			break;
 		}
 
-		case 'move':
-			if (!action.pokemon.isActive) return false;
-			if (action.pokemon.fainted) return false;
-			this.actions.runMove(action.move, action.pokemon, action.targetLoc, {
-				sourceEffect: action.sourceEffect, zMove: action.zmove,
-				maxMove: action.maxMove, originalTarget: action.originalTarget,
-			});
+		case 'move': {
+			const live = action.pokemon.isActive && !action.pokemon.fainted;
+			const tie = action.speedTie;
+			// a tied move whose user can no longer act still has to close its Speed Tie if it was the last one
+			if (!live && !(tie && this.speedTieGroup === tie.group)) return false;
+			if (live) {
+				const tied = !!tie && this.speedTieEnter(action);
+				this.actions.runMove(action.move, action.pokemon, action.targetLoc, {
+					sourceEffect: action.sourceEffect, zMove: action.zmove,
+					maxMove: action.maxMove, originalTarget: action.originalTarget,
+				});
+				if (tied) this.speedTieCapture();
+			}
+			if (tie && this.speedTieGroup === tie.group && this.speedTieMovesLeft(tie.group)) {
+				// the tied partner has not moved yet: hold faints, phazing and pivots until it has
+				this.clearActiveMove();
+				return false;
+			}
+			if (tie && this.speedTieGroup === tie.group) this.speedTieFinish();
 			break;
+		}
 		case 'megaEvo':
 			this.actions.runMegaEvo(action.pokemon);
 			break;
@@ -2878,6 +3142,7 @@ export class Battle {
 			this.eachEvent('BeforeTurn');
 			break;
 		case 'residual':
+			if (this.speedTieGroup !== null) this.speedTieFinish(); // safety: never carry a tie into the end of turn
 			this.add('');
 			this.clearActiveMove(true);
 			this.updateSpeed();
@@ -2919,6 +3184,7 @@ export class Battle {
 				!!action.sourceEffect && nextAction?.choice === 'runSwitch';
 			const checkWin = !(deferWinForReplacementBatch || deferWinForPivotAbility);
 			this.resolveFaints({ checkWinIfNoFaints: checkWin, checkWin });
+			this.speedTieDraw = false;
 		}
 		if (this.ended) return true;
 

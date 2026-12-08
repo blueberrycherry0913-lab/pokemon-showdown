@@ -407,6 +407,7 @@ interface ModdedBattleScriptsData extends Partial<BattleScriptsData> {
 	) => boolean | null | 0;
 	debug?: (this: Battle, activity: string) => void;
 	getActionSpeed?: (this: Battle, action: AnyObject) => void;
+	resolveSpeedTie?: (this: Battle, list: AnyObject[], start: number, end: number) => void;
 	init?: (this: ModdedDex) => void;
 	maybeTriggerEndlessBattleClause?: (
 		this: Battle, trappedBySide: boolean[], stalenessBySide: ('internal' | 'external' | undefined)[]

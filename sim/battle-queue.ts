@@ -50,6 +50,8 @@ export interface MoveAction {
 	maxMove?: string;
 	/** effect that called the move (eg Instruct) if any */
 	sourceEffect?: Effect | null;
+	/** Fan game Speed Tie: moves sharing a group id are tied on priority and Speed and resolve simultaneously. */
+	speedTie?: { group: number };
 }
 
 /** A switch action */
@@ -423,6 +425,8 @@ export class BattleQueue {
 
 	sort() {
 		// this.log.push('SORT ' + this.debugQueue());
+		// Speed Tie groups are re-decided from scratch on every sort (the order may have changed)
+		for (const action of this.list) delete (action as MoveAction).speedTie;
 		this.battle.speedSort(this.list);
 		return this;
 	}

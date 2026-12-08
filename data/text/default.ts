@@ -344,6 +344,12 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 	},
 	// Glancing Hit readouts (12/08/26): a normal glance (second accuracy roll), a Flinched user's move that connects
 	// (as a glance), and a Flinched user's move that misses ({POKEMON} is the target)
+	// Speed Tie: a tied move is worked out from the state before the clash (activatePending: the user's own, PendingFoe:
+	// another tied Pokemon's). {NAME} lists what has not taken hold yet (a status, lost HP, stat changes...)
+	speedtie: {
+		activatePending: "  ({POKEMON} acts on its state from before the clash: {NAME} not counted yet.)",
+		activatePendingFoe: "  ({POKEMON}'s move is worked out against {TARGET}'s state from before the clash: {NAME} not counted yet.)",
+	},
 	glancinghit: {
 		activate: "It didn't fully connect, it was a Glancing Hit!",
 	},

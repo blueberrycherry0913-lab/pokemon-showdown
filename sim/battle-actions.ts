@@ -309,7 +309,8 @@ export class BattleActions {
 			this.battle.clearActiveMove(true);
 			return;
 		} */
-		const willTryMove = this.battle.runEvent('BeforeMove', pokemon, target, move);
+		// (a move of a Speed Tie is allowed to act based on the state from before the clash)
+		const willTryMove = this.battle.speedTieFrozen(() => this.battle.runEvent('BeforeMove', pokemon, target, move));
 		if (!willTryMove) {
 			this.battle.runEvent('MoveAborted', pokemon, target, move);
 			this.battle.clearActiveMove(true);

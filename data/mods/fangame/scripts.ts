@@ -97,6 +97,23 @@ function neutralizingGasSwitchIn(this: Battle, pokemon: Pokemon) {
 }
 
 export const Scripts: ModdedBattleScriptsData = {
+	// Speed Ties (12/08/26): opposing moves tied on priority AND Speed no longer get a coin flip. They are tagged as one
+	// group and resolved simultaneously by the engine (sim/battle.ts: speedTieEnter / speedTieFinish): faints, pivots
+	// and phazing wait until every tied move has been used, the logs are interleaved so the client plays them together,
+	// and if that empties both teams the battle is a Draw. Ordering inside a group is by side then slot, no PRNG.
+	resolveSpeedTie(list, start, end) {
+		const tied = list.slice(start, end);
+		const allMoves = tied.every(a => a.choice === 'move' && a.pokemon);
+		if (allMoves && new Set(tied.map(a => a.pokemon.side)).size >= 2) {
+			tied.sort((a, b) => a.pokemon.side.n - b.pokemon.side.n || a.pokemon.position - b.pokemon.position);
+			const group = ++this.speedTieCounter;
+			for (const action of tied) action.speedTie = { group };
+			list.splice(start, tied.length, ...tied);
+			return;
+		}
+		this.prng.shuffle(list, start, end);
+	},
+
 	gen: 9,
 	inherit: 'champions',
 
@@ -430,3 +447,17 @@ export const Scripts: ModdedBattleScriptsData = {
 		},
 	},
 };
+
+// Speed Ties: a tied move works out its accuracy and damage from the state before the clash (the matching
+// "can it move?" check is in sim/battle-actions.ts runMove). See Battle#speedTieFrozen.
+{
+	const actions = Scripts.actions!;
+	const accuracy = actions.hitStepAccuracy!;
+	actions.hitStepAccuracy = function (this: BattleActions, ...args) {
+		return this.battle.speedTieFrozen(() => accuracy.apply(this, args));
+	};
+	const damage = actions.getDamage!;
+	actions.getDamage = function (this: BattleActions, ...args) {
+		return this.battle.speedTieFrozen(() => damage.apply(this, args));
+	};
+}
