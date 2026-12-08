@@ -156,6 +156,8 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		onSourceModifyDamage(damage, source, target, move) {
 			if (move.flags['slicing']) {
 				this.debug('Shell Armor weaken');
+				// situational readout: the client picks the 'activateSlicing' line of this ability's text
+				this.add('-activate', target, 'ability: Shell Armor', '[variant] Slicing');
 				return this.chainModify(0.5);
 			}
 		},

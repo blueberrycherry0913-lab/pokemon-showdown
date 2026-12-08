@@ -519,6 +519,8 @@ type TextFile<T> = T & {
 type AbilityText = TextFile<ConditionTextData & {
 	activateFromItem?: TranslationString,
 	activateNoTarget?: TranslationString,
+	/** fan game: situational readout, chosen by an `[variant] Slicing` tag on the -activate line */
+	activateSlicing?: TranslationString,
 	copyBoost?: TranslationString,
 	transformEnd?: TranslationString,
 }>;

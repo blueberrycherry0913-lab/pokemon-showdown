@@ -1661,6 +1661,7 @@ export const AbilitiesText: { [id: IDEntry]: AbilityText } = {
 	shellarmor: {
 		name: "Shell Armor",
 		activate: "Immunity to Critical Hits.",
+		activateSlicing: "Halves damage from Slicing Attacks.",
 		shortDesc: "This Pokemon cannot be struck by a critical hit.",
 	},
 	shielddust: {
