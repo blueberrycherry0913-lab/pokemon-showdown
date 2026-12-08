@@ -319,6 +319,8 @@ export interface ActiveMove extends MutableMove {
 	hit: number;
 	moveHitData?: MoveHitData;
 	hitTargets?: Pokemon[];
+	/** Fan game: targets this use of the move Glanced (see the fangame mod's hitStepAccuracy) */
+	glancingTargets?: Pokemon[];
 	ability?: Ability;
 	allies?: Pokemon[];
 	auraBooster?: Pokemon;

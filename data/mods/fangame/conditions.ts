@@ -65,6 +65,31 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 			return this.chainModify(0.5);
 		},
 	},
+	// Flinch and Staggered (12/08/26, design sheet 5.5): canon flinching is split in two.
+	// Flinch (the partial version): the target still acts. Its damaging moves get exactly one accuracy roll and a
+	// success is a Glancing Hit (see hitStepAccuracy in scripts.ts); a Status move loses the action, like Staggered.
+	flinch: {
+		inherit: true,
+		onBeforeMovePriority: 8,
+		onBeforeMove(pokemon, target, move) {
+			if (move.category !== 'Status') return;
+			this.add('cant', pokemon, 'flinch');
+			this.runEvent('Flinch', pokemon);
+			return false;
+		},
+	},
+	// Staggered (the severe version, canon flinch): the target loses its action. Only Fake Out inflicts it for now.
+	// It runs before Flinch, so if both land before the target moves, Staggered wins.
+	staggered: {
+		name: 'staggered',
+		duration: 1,
+		onBeforeMovePriority: 9,
+		onBeforeMove(pokemon) {
+			this.add('cant', pokemon, 'staggered');
+			this.runEvent('Flinch', pokemon);
+			return false;
+		},
+	},
 	// Replaces infatuation. No effect yet: it only exists so abilities (Aroma Veil) can block it.
 	charm: {
 		name: 'Charm',

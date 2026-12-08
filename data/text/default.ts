@@ -267,6 +267,9 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 	flinch: {
 		cant: "{POKEMON} flinched and couldn't move!",
 	},
+	staggered: {
+		cant: "{POKEMON} was staggered and couldn't move!",
+	},
 	heal: {
 		fail: "  {POKEMON}'s HP is full!",
 	},

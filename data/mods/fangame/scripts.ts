@@ -19,6 +19,7 @@
  * Champions has its own formeChange and Pokebilities' copies are older.
  */
 import { Battle } from '../../../sim/battle';
+import { BattleActions } from '../../../sim/battle-actions';
 import { Pokemon } from '../../../sim/pokemon';
 import { Scripts as ChampionsScripts } from '../champions/scripts';
 import { Scripts as PokebilitiesScripts } from '../pokebilities/scripts';
@@ -29,6 +30,26 @@ const INNATE_FORME_SOURCES: { [id: string]: string } = {
 	'ability:disguise': 'disguise',
 	'ability:iceface': 'iceface',
 };
+
+/** Glancing Hits (12/08/26): did `target` Glance on this use of `move`? (move.glancingTargets is set in hitStepAccuracy) */
+function isGlancing(move: ActiveMove, target: Pokemon | false | null | undefined, anyTarget = false) {
+	const list = move.glancingTargets;
+	if (!list?.length) return false;
+	return anyTarget || (!!target && list.includes(target));
+}
+
+/**
+ * One accuracy resolution (12/08/26, design sheet 5.5). Damaging, non-OHKO moves get up to two rolls at the same
+ * accuracy (first success = hit, second = Glancing Hit); a Flinched user's damaging move gets one roll and a success
+ * is always a Glancing Hit; Status and OHKO moves get one roll and never glance. `true` accuracy always passes.
+ */
+function resolveAccuracy(battle: Battle, pokemon: Pokemon, move: ActiveMove, accuracy: number | true) {
+	const canGlance = move.category !== 'Status' && !move.ohko;
+	const roll = () => accuracy === true || battle.randomChance(accuracy, 100);
+	if (canGlance && pokemon.volatiles['flinch']) return roll() ? 'glance' : 'miss';
+	if (roll()) return 'hit';
+	return canGlance && roll() ? 'glance' : 'miss';
+}
 
 /** copy an entry's fields except the loader's `inherit` marker */
 function withoutInherit<T extends object>(entry: T): Partial<T> {
@@ -151,6 +172,130 @@ export const Scripts: ModdedBattleScriptsData = {
 	},
 
 	singleEvent: PokebilitiesScripts.singleEvent,
+	actions: {
+		// keep every Champions change
+		...ChampionsScripts.actions,
+		/**
+		 * Accuracy with Glancing Hits (12/08/26, design sheet 5.5). Damaging moves get up to two rolls at the same final
+		 * accuracy: the first is a normal hit, the second is a Glancing Hit, both failing is a miss. Status moves and OHKO
+		 * moves get one roll and never glance. A Flinched user's damaging move gets exactly one roll and a success is
+		 * always a Glancing Hit (moves that can't miss still land, as glances). The rest of a glance (half damage, half
+		 * effect chance, no crit) is in getDamage and secondaries below; no crash happens because the move didn't fail.
+		 */
+		hitStepAccuracy(targets, pokemon, move) {
+			move.glancingTargets = [];
+			const hitResults = [];
+			for (const [i, target] of targets.entries()) {
+				this.battle.activeTarget = target;
+				let accuracy = move.accuracy;
+				if (move.ohko) { // bypasses accuracy modifiers
+					if (!target.isSemiInvulnerable()) {
+						accuracy = 30;
+						if (move.ohko === 'Ice' && !pokemon.hasType('Ice')) accuracy = 20;
+						if (!target.volatiles['dynamax'] && pokemon.level >= target.level &&
+							(move.ohko === true || !target.hasType(move.ohko))) {
+							accuracy += (pokemon.level - target.level);
+						} else {
+							this.battle.add('-immune', target, '[ohko]');
+							hitResults[i] = false;
+							continue;
+						}
+					}
+				} else {
+					accuracy = this.battle.runEvent('ModifyAccuracy', target, pokemon, move, accuracy);
+					if (accuracy !== true) {
+						let boost = 0;
+						if (!move.ignoreAccuracy) {
+							const boosts = this.battle.runEvent('ModifyBoost', pokemon, null, null, { ...pokemon.boosts });
+							boost = this.battle.clampIntRange(boosts['accuracy'], -6, 6);
+						}
+						if (!move.ignoreEvasion) {
+							const boosts = this.battle.runEvent('ModifyBoost', target, null, null, { ...target.boosts });
+							boost = this.battle.clampIntRange(boost - boosts['evasion'], -6, 6);
+						}
+						if (boost > 0) {
+							accuracy = this.battle.trunc(accuracy * (3 + boost) / 3);
+						} else if (boost < 0) {
+							accuracy = this.battle.trunc(accuracy * 3 / (3 - boost));
+						}
+					}
+				}
+				if (
+					move.alwaysHit || (move.id === 'toxic' && pokemon.hasType('Poison')) ||
+					(move.target === 'self' && move.category === 'Status' && !target.isSemiInvulnerable())
+				) {
+					accuracy = true; // bypasses ohko accuracy modifiers
+				} else {
+					accuracy = this.battle.runEvent('Accuracy', target, pokemon, move, accuracy);
+				}
+				const result = resolveAccuracy(this.battle, pokemon, move, accuracy);
+				if (result !== 'miss') {
+					if (result === 'glance') {
+						move.glancingTargets!.push(target);
+						this.battle.add('-message', 'It was a glancing hit!');
+					}
+					hitResults[i] = true;
+					continue;
+				}
+				// full miss
+				if (move.smartTarget) {
+					move.smartTarget = false;
+				} else {
+					if (!move.spreadHit) this.battle.attrLastMove('[miss]');
+					this.battle.add('-miss', pokemon, target);
+				}
+				if (!move.ohko && pokemon.hasItem('blunderpolicy') && pokemon.useItem()) {
+					this.battle.boost({ spe: 2 }, pokemon);
+				}
+				hitResults[i] = false;
+			}
+			return hitResults;
+		},
+		// Moves that roll accuracy on every hit (Triple Axel, Triple Kick, Population Bomb): hit 2+ each resolve hit /
+		// Glancing Hit / miss again, and a glance only lasts for the hit that rolled it.
+		multiAccuracyRoll(pokemon, target, move, accuracy) {
+			move.glancingTargets = (move.glancingTargets || []).filter(t => t !== target);
+			const result = resolveAccuracy(this.battle, pokemon, move, accuracy);
+			if (result === 'glance') {
+				move.glancingTargets.push(target);
+				this.battle.add('-message', 'It was a glancing hit!');
+			}
+			return result !== 'miss';
+		},
+		// A Glancing Hit is never a critical hit and deals half of the final damage (fixed damage included)
+		getDamage(source, target, move, suppressMessages = false) {
+			if (typeof move === 'string' || typeof move === 'number' || !isGlancing(move, target)) {
+				return BattleActions.prototype.getDamage.call(this, source, target, move, suppressMessages);
+			}
+			const willCrit = move.willCrit;
+			move.willCrit = false;
+			const damage = BattleActions.prototype.getDamage.call(this, source, target, move, suppressMessages);
+			move.willCrit = willCrit;
+			if (typeof damage !== 'number' || damage <= 0) return damage;
+			return Math.max(1, this.battle.modify(damage, 0.5));
+		},
+		// Secondary effect chances: base -> all modifiers -> capped at 100% -> halved on a Glancing Hit
+		secondaries(targets, source, move, moveData, isSelf) {
+			if (!moveData.secondaries) return;
+			for (const target of targets) {
+				if (target === false) continue;
+				const secondaries: NonNullable<ActiveMove['secondaries']> =
+					this.battle.runEvent('ModifySecondaries', target, source, moveData, moveData.secondaries.slice());
+				const glance = isGlancing(move, target, !!isSelf);
+				for (const secondary of secondaries) {
+					const secondaryRoll = this.battle.random(100);
+					let chance = secondary.chance;
+					if (chance !== undefined) {
+						chance = Math.min(chance, 100);
+						if (glance) chance /= 2;
+					}
+					if (chance === undefined || secondaryRoll < chance) {
+						this.moveHit(target, source, move, secondary, true, isSelf);
+					}
+				}
+			}
+		},
+	},
 	field: {
 		suppressingWeather: PokebilitiesScripts.field!.suppressingWeather,
 	},

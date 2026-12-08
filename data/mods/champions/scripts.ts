@@ -678,7 +678,7 @@ export const Scripts: ModdedBattleScriptsData = {
 					accuracy = this.battle.runEvent('ModifyAccuracy', target, pokemon, move, accuracy);
 					if (!move.alwaysHit) {
 						accuracy = this.battle.runEvent('Accuracy', target, pokemon, move, accuracy);
-						if (accuracy !== true && !this.battle.randomChance(accuracy, 100)) break;
+						if (!this.multiAccuracyRoll(pokemon, target, move, accuracy)) break;
 					}
 				}
 

@@ -363,6 +363,17 @@ export class Battle {
 		return this.prng.randomChance(numerator, denominator);
 	}
 
+	/**
+	 * Chance roll for an effect the ATTACKER applies when its move hits (Poison Touch, Toxic Chain...). On a Glancing
+	 * Hit (fan game, move.glancingTargets) the chance is halved after the 100% cap. Reactions (Static, Rough Skin...)
+	 * keep using randomChance: they work normally on a glance.
+	 */
+	randomChanceOnHit(numerator: number, denominator: number, move: ActiveMove, target: Pokemon) {
+		numerator = Math.min(numerator, denominator);
+		if (move.glancingTargets?.includes(target)) denominator *= 2;
+		return this.randomChance(numerator, denominator);
+	}
+
 	sample<T>(items: readonly T[]): T {
 		return this.prng.sample(items);
 	}

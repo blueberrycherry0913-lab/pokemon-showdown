@@ -3232,7 +3232,7 @@ export const Items: import('../sim/dex-items').ItemDataTable = {
 			if (move.category !== "Status") {
 				if (!move.secondaries) move.secondaries = [];
 				for (const secondary of move.secondaries) {
-					if (secondary.volatileStatus === 'flinch') return;
+					if (secondary.volatileStatus === 'flinch' || secondary.volatileStatus === 'staggered') return;
 				}
 				move.secondaries.push({
 					chance: 10,
@@ -5136,7 +5136,7 @@ export const Items: import('../sim/dex-items').ItemDataTable = {
 			if (move.category !== "Status") {
 				if (!move.secondaries) move.secondaries = [];
 				for (const secondary of move.secondaries) {
-					if (secondary.volatileStatus === 'flinch') return;
+					if (secondary.volatileStatus === 'flinch' || secondary.volatileStatus === 'staggered') return;
 				}
 				move.secondaries.push({
 					chance: 10,

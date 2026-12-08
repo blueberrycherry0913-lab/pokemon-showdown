@@ -2153,7 +2153,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 	},
 	innerfocus: {
 		onTryAddVolatile(status, pokemon) {
-			if (status.id === 'flinch') return null;
+			if (status.id === 'flinch' || status.id === 'staggered') return null;
 		},
 		onTryBoost(boost, target, source, effect) {
 			if (effect.name === 'Intimidate' && boost.atk) {
@@ -3373,7 +3373,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 			// Despite not being a secondary, Shield Dust / Covert Cloak block Poison Touch's effect
 			if (target.hasAbility('shielddust') || target.hasItem('covertcloak')) return;
 			if (this.checkMoveMakesContact(move, target, source)) {
-				if (this.randomChance(3, 10)) {
+				if (this.randomChanceOnHit(3, 10, move, target)) {
 					target.trySetStatus('psn', source);
 				}
 			}
@@ -4617,7 +4617,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 				this.debug('Adding Stench flinch');
 				if (!move.secondaries) move.secondaries = [];
 				for (const secondary of move.secondaries) {
-					if (secondary.volatileStatus === 'flinch') return;
+					if (secondary.volatileStatus === 'flinch' || secondary.volatileStatus === 'staggered') return;
 				}
 				move.secondaries.push({
 					chance: 10,
@@ -5104,7 +5104,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 			// Despite not being a secondary, Shield Dust / Covert Cloak block Toxic Chain's effect
 			if (target.hasAbility('shielddust') || target.hasItem('covertcloak')) return;
 
-			if (this.randomChance(3, 10)) {
+			if (this.randomChanceOnHit(3, 10, move, target)) {
 				target.trySetStatus('tox', source);
 			}
 		},

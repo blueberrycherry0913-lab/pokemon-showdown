@@ -818,6 +818,13 @@ export class BattleActions {
 		}
 		return hitResults;
 	}
+	/**
+	 * The accuracy roll for hit 2+ of a multiaccuracy move (Triple Axel...). Returns false to stop the move.
+	 * The fan game overrides it to roll hit / Glancing Hit / miss on every hit.
+	 */
+	multiAccuracyRoll(pokemon: Pokemon, target: Pokemon, move: ActiveMove, accuracy: number | true) {
+		return accuracy === true || this.battle.randomChance(accuracy, 100);
+	}
 	hitStepBreakProtect(targets: Pokemon[], pokemon: Pokemon, move: ActiveMove) {
 		if (move.breaksProtect) {
 			for (const target of targets) {
@@ -998,7 +1005,7 @@ export class BattleActions {
 				accuracy = this.battle.runEvent('ModifyAccuracy', target, pokemon, move, accuracy);
 				if (!move.alwaysHit) {
 					accuracy = this.battle.runEvent('Accuracy', target, pokemon, move, accuracy);
-					if (accuracy !== true && !this.battle.randomChance(accuracy, 100)) break;
+					if (!this.multiAccuracyRoll(pokemon, target, move, accuracy)) break;
 				}
 			}
 
