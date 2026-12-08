@@ -272,6 +272,26 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 		end: "  {POKEMON} woke up!",
 		endFromItem: "  {POKEMON}'s {ITEM} woke it up!",
 		cant: "{POKEMON} is fast asleep.",
+		heal: "  {POKEMON} regained health while asleep!",
+	},
+	sleepvulnerability: {
+		activate: "  {POKEMON} takes extra damage while asleep!",
+	},
+	joltedawake: {
+		activate: "  {POKEMON} was jolted awake by the damage!",
+	},
+	// Thermal Counter Rule (12/08/26): Fire 65+ BP vs Frozen/Frostbitten, Ice 65+ BP vs Scorched/Burned
+	thermalfreeze: {
+		activate: "  The heat melted {POKEMON}'s Freeze down to Frostbite!",
+	},
+	thermalfrostbite: {
+		activate: "  The heat cleared {POKEMON}'s Frostbite!",
+	},
+	thermalscorch: {
+		activate: "  The cold cooled {POKEMON}'s Scorch down to a Burn!",
+	},
+	thermalburn: {
+		activate: "  The cold cleared {POKEMON}'s Burn!",
 	},
 
 	// misc effects

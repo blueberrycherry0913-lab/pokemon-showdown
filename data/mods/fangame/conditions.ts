@@ -9,6 +9,32 @@
  * - Burn (brn): 5% max HP per turn, Attack x0.75 (ignored by Guts, like stock).
  * - Scorch (scr): 10% max HP per turn, Attack x0.5. Burned again while Burned escalates to Scorched.
  */
+/**
+ * Cross-Family Thermal Counter Rule (12/08/26): Fire moves of 65+ BP demote Frozen to Frostbitten (and Frostbitten to
+ * Cured) on hit (the target) or on use (self-cure); Ice moves of 65+ BP do the same for Scorched -> Burned -> Cured.
+ * `from` is the status that is demoted, `to` what it becomes ('' = cured). Only the first hit of a multi-hit
+ * move counts.
+ */
+function thermalCounter(
+	battle: Battle, pokemon: Pokemon, move: ActiveMove, from: string, to: string, onHit: boolean
+) {
+	if (pokemon.status !== from || move.basePower < 65) return;
+	if (onHit) {
+		if (pokemon.m.thermalMove === move) return;
+		pokemon.m.thermalMove = move;
+	}
+	battle.add('-activate', pokemon, ({ frz: 'Thermal Freeze', fsb: 'Thermal Frostbite', scr: 'Thermal Scorch', brn: 'Thermal Burn' } as {
+		[id: string]: string,
+	})[from]);
+	if (to) {
+		pokemon.m.thermalDemote = true; // lets the new status's onStart stay silent (the line above says it all)
+		pokemon.setStatus(to, null, null, true);
+		pokemon.m.thermalDemote = false;
+	} else {
+		pokemon.cureStatus();
+	}
+}
+
 export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDataTable = {
 	psn: {
 		inherit: true,
@@ -36,6 +62,23 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 	},
 	brn: {
 		inherit: true,
+		onStart(target, source, sourceEffect) {
+			if (target.m.thermalDemote) {
+				this.add('-status', target, 'brn', '[silent]');
+			} else if (sourceEffect?.id === 'flameorb') {
+				this.add('-status', target, 'brn', '[from] item: Flame Orb');
+			} else if (sourceEffect?.effectType === 'Ability') {
+				this.add('-status', target, 'brn', '[from] ability: ' + sourceEffect.name, `[of] ${source}`);
+			} else {
+				this.add('-status', target, 'brn');
+			}
+		},
+		onModifyMove(move, pokemon) {
+			if (move.type === 'Ice') thermalCounter(this, pokemon, move, 'brn', '', false);
+		},
+		onDamagingHit(damage, target, source, move) {
+			if (move.type === 'Ice') thermalCounter(this, target, move, 'brn', '', true);
+		},
 		onResidual(pokemon) {
 			this.damage(pokemon.baseMaxhp / 20);
 		},
@@ -52,9 +95,17 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 				this.add('-status', target, 'scr', '[from] item: Flame Orb');
 			} else if (sourceEffect?.effectType === 'Ability') {
 				this.add('-status', target, 'scr', '[from] ability: ' + sourceEffect.name, `[of] ${source}`);
+			} else if (target.m.thermalDemote) {
+				this.add('-status', target, 'scr', '[silent]');
 			} else {
 				this.add('-status', target, 'scr');
 			}
+		},
+		onModifyMove(move, pokemon) {
+			if (move.type === 'Ice') thermalCounter(this, pokemon, move, 'scr', 'brn', false);
+		},
+		onDamagingHit(damage, target, source, move) {
+			if (move.type === 'Ice') thermalCounter(this, target, move, 'scr', 'brn', true);
 		},
 		onResidualOrder: 10,
 		onResidual(pokemon) {
@@ -68,7 +119,7 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 	// Frostbite family (12/08/26): the Burn family's mirror image on Special Attack, and no more frozen-solid lockout.
 	// - Frostbite (fsb, minor): 5% max HP per turn, Special Attack x0.75.
 	// - Frozen (frz, severe): 10% max HP per turn, Special Attack x0.5. The stock "can't move, 20% thaw" is gone: it
-	//   persists until cured (Fire hits, defrost moves, Magma Armor, Aspear Berry and the like still cure it).
+	//   persists until cured (Magma Armor, Aspear Berry and the like, or the Thermal Counter Rule above).
 	// Frostbitten again, or Frozen, while Frostbitten escalates to Frozen (see trySetStatus in scripts.ts).
 	fsb: {
 		name: 'fsb',
@@ -76,9 +127,17 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 		onStart(target, source, sourceEffect) {
 			if (sourceEffect?.effectType === 'Ability') {
 				this.add('-status', target, 'fsb', '[from] ability: ' + sourceEffect.name, `[of] ${source}`);
+			} else if (target.m.thermalDemote) {
+				this.add('-status', target, 'fsb', '[silent]');
 			} else {
 				this.add('-status', target, 'fsb');
 			}
+		},
+		onModifyMove(move, pokemon) {
+			if (move.type === 'Fire') thermalCounter(this, pokemon, move, 'fsb', '', false);
+		},
+		onDamagingHit(damage, target, source, move) {
+			if (move.type === 'Fire') thermalCounter(this, target, move, 'fsb', '', true);
 		},
 		onResidualOrder: 10,
 		onResidual(pokemon) {
@@ -108,21 +167,82 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 		onModifySpA(spa) {
 			return this.chainModify(0.5);
 		},
+		// stock thaw rules (defrost moves, thawsTarget, any Fire hit) are replaced by the Thermal Counter Rule
 		onModifyMove(move, pokemon) {
-			if (move.flags['defrost']) {
-				this.add('-curestatus', pokemon, 'frz', `[from] move: ${move}`);
-				pokemon.clearStatus();
-			}
-		},
-		onAfterMoveSecondary(target, source, move) {
-			if (move.thawsTarget) {
-				target.cureStatus();
-			}
+			if (move.type === 'Fire') thermalCounter(this, pokemon, move, 'frz', 'fsb', false);
 		},
 		onDamagingHit(damage, target, source, move) {
-			if (move.type === 'Fire' && move.category !== 'Status' && move.id !== 'polarflare') {
-				target.cureStatus();
+			if (move.type === 'Fire') thermalCounter(this, target, move, 'frz', 'fsb', true);
+		},
+	},
+	// Sleep (12/08/26): exactly 2 turns of immobility (no RNG), a heal tax, a damage amp and a heavy-damage wake-up.
+	// - Duration: time starts at 3 and each Action Attempt ticks it, so the first 2 attempts are lost and the 3rd wakes up.
+	// - Heal tax: heals 1/10 max HP at the end of each turn on which sleep cost it its action.
+	// - Damage amp: takes 10% more damage from attacks while asleep.
+	// - Active wake-up: damage totalling 50%+ of max HP within a single turn wakes it immediately.
+	slp: {
+		name: 'slp',
+		effectType: 'Status',
+		onStart(target, source, sourceEffect) {
+			if (sourceEffect?.effectType === 'Ability') {
+				this.add('-status', target, 'slp', '[from] ability: ' + sourceEffect.name, `[of] ${source}`);
+			} else if (sourceEffect?.effectType === 'Move') {
+				this.add('-status', target, 'slp', `[from] move: ${sourceEffect.name}`);
+			} else {
+				this.add('-status', target, 'slp');
 			}
+			this.effectState.startTime = 3;
+			this.effectState.time = 3;
+			this.effectState.hurtTurn = 0;
+			this.effectState.hurt = 0;
+			if (target.removeVolatile('nightmare')) {
+				this.add('-end', target, 'Nightmare', '[silent]');
+			}
+		},
+		onBeforeMovePriority: 10,
+		onBeforeMove(pokemon, target, move) {
+			if (pokemon.hasAbility('earlybird')) {
+				pokemon.statusState.time--;
+			}
+			pokemon.statusState.time--;
+			if (pokemon.statusState.time <= 0) {
+				pokemon.cureStatus();
+				return;
+			}
+			this.add('cant', pokemon, 'slp');
+			pokemon.statusState.slept = true;
+			if (move.sleepUsable) {
+				return;
+			}
+			return false;
+		},
+		onResidualOrder: 10,
+		onResidual(pokemon) {
+			if (!pokemon.statusState.slept) return;
+			pokemon.statusState.slept = false;
+			this.heal(pokemon.baseMaxhp / 10, pokemon, pokemon);
+		},
+		onSourceModifyDamage(damage, source, target, move) {
+			if (move.hit <= 1) this.add('-activate', target, 'Sleep Vulnerability');
+			return this.chainModify(1.1);
+		},
+		onDamagePriority: -10,
+		onDamage(damage, target) {
+			if (typeof damage !== 'number') return;
+			const state = target.statusState;
+			if (state.hurtTurn !== this.turn) {
+				state.hurtTurn = this.turn;
+				state.hurt = 0;
+			}
+			state.hurt += damage;
+			if (state.hurt >= target.baseMaxhp / 2) state.wake = true;
+		},
+		onUpdate(pokemon) {
+			if (!pokemon.statusState.wake) return;
+			pokemon.statusState.wake = false;
+			if (pokemon.hp <= 0) return;
+			this.add('-activate', pokemon, 'Jolted Awake');
+			pokemon.cureStatus();
 		},
 	},
 	// Stun / Paralysis family (12/08/26). First use of ACTION ATTEMPT counting instead of Turn counting: the status
