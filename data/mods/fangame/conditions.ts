@@ -65,6 +65,72 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 			return this.chainModify(0.5);
 		},
 	},
+	// Stun / Paralysis family (12/08/26). First use of ACTION ATTEMPT counting instead of Turn counting: the status
+	// carries a pending Flinch (Stun) or Stagger (Paralysis) that fires on the afflicted Pokemon's next Action Attempt
+	// (the moment it tries to use a move, the BeforeMove event) and then is spent. Turns that pass without an attempt
+	// don't tick it down, and switching out keeps it (the status data survives a switch), so a Pokemon that is
+	// Stunned/Paralyzed and swaps out still owes its Flinch/Stagger on its first attempt after coming back.
+	// - Stun (stun): Flinch on the next Action Attempt, Speed x0.75.
+	// - Paralysis (par): Stagger on the next Action Attempt, Speed x0.5, moves with priority 1+ lose one priority stage.
+	// Stunned again, or Paralyzed, while Stunned escalates to Paralysis (see trySetStatus in scripts.ts), which
+	// re-arms the pending Stagger. The stock "25%/12.5% fully paralyzed" roll is gone.
+	stun: {
+		name: 'stun',
+		effectType: 'Status',
+		onStart(target, source, sourceEffect) {
+			if (sourceEffect?.effectType === 'Ability') {
+				this.add('-status', target, 'stun', '[from] ability: ' + sourceEffect.name, `[of] ${source}`);
+			} else {
+				this.add('-status', target, 'stun');
+			}
+			this.effectState.pending = true;
+		},
+		onModifySpePriority: -101,
+		onModifySpe(spe, pokemon) {
+			spe = this.finalModify(spe);
+			if (!pokemon.hasAbility('quickfeet')) spe = Math.floor(spe * 75 / 100);
+			return spe;
+		},
+		onBeforeMovePriority: 10,
+		onBeforeMove(pokemon, target, move) {
+			if (!this.effectState.pending) return;
+			this.effectState.pending = false;
+			if (pokemon.volatiles['flinch']) return; // already Flinched this turn: its own handler deals with the move
+			// (an ability like Inner Focus can refuse the Flinch: the attempt is still spent)
+			if (!pokemon.addVolatile('flinch')) return;
+			this.add('-activate', pokemon, 'Stun Flinch');
+			if (move.category !== 'Status') return;
+			this.add('cant', pokemon, 'flinch');
+			this.runEvent('Flinch', pokemon);
+			return false;
+		},
+	},
+	par: {
+		inherit: true,
+		onStart(target, source, sourceEffect) {
+			if (sourceEffect?.effectType === 'Ability') {
+				this.add('-status', target, 'par', '[from] ability: ' + sourceEffect.name, `[of] ${source}`);
+			} else {
+				this.add('-status', target, 'par');
+			}
+			this.effectState.pending = true;
+		},
+		onBeforeMovePriority: 10,
+		onBeforeMove(pokemon) {
+			if (!this.effectState.pending) return;
+			this.effectState.pending = false;
+			if (pokemon.volatiles['staggered']) return; // already Staggered this turn: its own handler stops the move
+			if (!pokemon.addVolatile('staggered')) return; // refused (Inner Focus): the attempt is still spent
+			this.add('-activate', pokemon, 'Paralysis Stagger');
+			this.add('cant', pokemon, 'staggered');
+			this.runEvent('Flinch', pokemon);
+			return false;
+		},
+		onModifyPriorityPriority: -1,
+		onModifyPriority(priority) {
+			if (priority >= 1) return priority - 1;
+		},
+	},
 	// Flinch and Staggered (12/08/26, design sheet 5.5): canon flinching is split in two.
 	// Flinch (the partial version): the target still acts. Its damaging moves get exactly one accuracy roll and a
 	// success is a Glancing Hit (see hitStepAccuracy in scripts.ts); a Status move loses the action, like Staggered.

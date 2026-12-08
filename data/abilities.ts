@@ -2368,13 +2368,13 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 	},
 	limber: {
 		onUpdate(pokemon) {
-			if (pokemon.status === 'par') {
+			if (pokemon.status === 'par' || pokemon.status === 'stun') {
 				this.add('-activate', pokemon, 'ability: Limber');
 				pokemon.cureStatus();
 			}
 		},
 		onSetStatus(status, target, source, effect) {
-			if (status.id !== 'par') return;
+			if (status.id !== 'par' && status.id !== 'stun') return;
 			if ((effect as Move)?.status) {
 				this.add('-immune', target, '[from] ability: Limber');
 			}

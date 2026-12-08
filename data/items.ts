@@ -854,12 +854,12 @@ export const Items: import('../sim/dex-items').ItemDataTable = {
 			type: "Fire",
 		},
 		onUpdate(pokemon) {
-			if (pokemon.status === 'par') {
+			if (pokemon.status === 'par' || pokemon.status === 'stun') {
 				pokemon.eatItem();
 			}
 		},
 		onEat(pokemon) {
-			if (pokemon.status === 'par') {
+			if (pokemon.status === 'par' || pokemon.status === 'stun') {
 				pokemon.cureStatus();
 			}
 		},
@@ -8132,12 +8132,12 @@ export const Items: import('../sim/dex-items').ItemDataTable = {
 			type: "Fire",
 		},
 		onUpdate(pokemon) {
-			if (pokemon.status === 'par') {
+			if (pokemon.status === 'par' || pokemon.status === 'stun') {
 				pokemon.eatItem();
 			}
 		},
 		onEat(pokemon) {
-			if (pokemon.status === 'par') {
+			if (pokemon.status === 'par' || pokemon.status === 'stun') {
 				pokemon.cureStatus();
 			}
 		},

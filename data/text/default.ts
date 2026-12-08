@@ -221,11 +221,24 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 		cant: "{POKEMON} is frozen solid!",
 	},
 	par: {
-		start: "  {POKEMON} is paralyzed, so it may be unable to move!",
+		start: "  {POKEMON} was paralyzed! It will be Staggered the next time it tries to act.",
 		alreadyStarted: "  {POKEMON} is already paralyzed!",
 		end: "  {POKEMON} was cured of paralysis!",
 		endFromItem: "  {POKEMON}'s {ITEM} cured its paralysis!",
 		cant: "{POKEMON} is paralyzed! It can't move!",
+	},
+	stun: {
+		start: "  {POKEMON} was stunned! It will Flinch the next time it tries to act.",
+		alreadyStarted: "#par",
+		end: "  {POKEMON} was cured of its stun!",
+		endFromItem: "  {POKEMON}'s {ITEM} cured its stun!",
+	},
+	// the pending Flinch/Stagger of Stun/Paralysis finally firing on an Action Attempt (12/08/26)
+	stunflinch: {
+		activate: "  {POKEMON}'s Stun made it Flinch!",
+	},
+	paralysisstagger: {
+		activate: "  {POKEMON}'s Paralysis made it Staggered!",
 	},
 	psn: {
 		start: "  {POKEMON} was poisoned!",
