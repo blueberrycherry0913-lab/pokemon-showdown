@@ -65,6 +65,66 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 			return this.chainModify(0.5);
 		},
 	},
+	// Frostbite family (12/08/26): the Burn family's mirror image on Special Attack, and no more frozen-solid lockout.
+	// - Frostbite (fsb, minor): 5% max HP per turn, Special Attack x0.75.
+	// - Frozen (frz, severe): 10% max HP per turn, Special Attack x0.5. The stock "can't move, 20% thaw" is gone: it
+	//   persists until cured (Fire hits, defrost moves, Magma Armor, Aspear Berry and the like still cure it).
+	// Frostbitten again, or Frozen, while Frostbitten escalates to Frozen (see trySetStatus in scripts.ts).
+	fsb: {
+		name: 'fsb',
+		effectType: 'Status',
+		onStart(target, source, sourceEffect) {
+			if (sourceEffect?.effectType === 'Ability') {
+				this.add('-status', target, 'fsb', '[from] ability: ' + sourceEffect.name, `[of] ${source}`);
+			} else {
+				this.add('-status', target, 'fsb');
+			}
+		},
+		onResidualOrder: 10,
+		onResidual(pokemon) {
+			this.damage(pokemon.baseMaxhp / 20);
+		},
+		onModifySpA(spa) {
+			return this.chainModify(0.75);
+		},
+	},
+	frz: {
+		name: 'frz',
+		effectType: 'Status',
+		onStart(target, source, sourceEffect) {
+			if (sourceEffect?.effectType === 'Ability') {
+				this.add('-status', target, 'frz', '[from] ability: ' + sourceEffect.name, `[of] ${source}`);
+			} else {
+				this.add('-status', target, 'frz');
+			}
+			if (target.species.name === 'Shaymin-Sky' && target.baseSpecies.baseSpecies === 'Shaymin') {
+				target.formeChange('Shaymin', this.effect, true);
+			}
+		},
+		onResidualOrder: 10,
+		onResidual(pokemon) {
+			this.damage(pokemon.baseMaxhp / 10);
+		},
+		onModifySpA(spa) {
+			return this.chainModify(0.5);
+		},
+		onModifyMove(move, pokemon) {
+			if (move.flags['defrost']) {
+				this.add('-curestatus', pokemon, 'frz', `[from] move: ${move}`);
+				pokemon.clearStatus();
+			}
+		},
+		onAfterMoveSecondary(target, source, move) {
+			if (move.thawsTarget) {
+				target.cureStatus();
+			}
+		},
+		onDamagingHit(damage, target, source, move) {
+			if (move.type === 'Fire' && move.category !== 'Status' && move.id !== 'polarflare') {
+				target.cureStatus();
+			}
+		},
+	},
 	// Stun / Paralysis family (12/08/26). First use of ACTION ATTEMPT counting instead of Turn counting: the status
 	// carries a pending Flinch (Stun) or Stagger (Paralysis) that fires on the afflicted Pokemon's next Action Attempt
 	// (the moment it tries to use a move, the BeforeMove event) and then is spent. Turns that pass without an attempt

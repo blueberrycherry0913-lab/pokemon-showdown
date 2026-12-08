@@ -343,19 +343,29 @@ export const Scripts: ModdedBattleScriptsData = {
 			if (this.status === 'brn' && (id === 'brn' || id === 'scr')) {
 				return this.setStatus('scr', source, sourceEffect);
 			}
+			if (this.status === 'fsb' && (id === 'fsb' || id === 'frz')) {
+				return this.setStatus('frz', source, sourceEffect);
+			}
 			if (this.status === 'stun' && (id === 'stun' || id === 'par')) {
 				// Stun escalates to Paralysis (Electric types, Limber etc. still get their say via setStatus's checks)
 				return this.setStatus('par', source, sourceEffect);
 			}
-			// Backend made visible (12/08/26): say so when typing (Fire) is what stopped a Burn/Scorch that would have landed.
+			// Backend made visible (12/08/26): say so when typing is what stopped a status that would have landed
+			// (Fire vs Burn/Scorch, Ice vs Frostbite/Frozen, Electric vs Stun/Paralysis, Poison/Steel vs Poison/Toxic).
 			// Skipped for status moves (canon already prints "It doesn't affect..."), items (Flame Orb retries every turn),
-			// and Pokemon that already have a status (the burn would have been refused anyway).
+			// Corrosion, and Pokemon that already have a status (the status would have been refused anyway).
+			const typingEffect = ({
+				brn: 'Burn Typing', scr: 'Scorch Typing', fsb: 'Frostbite Typing', frz: 'Freeze Typing',
+				stun: 'Stun Typing', par: 'Paralysis Typing', psn: 'Poison Typing', tox: 'Toxic Typing',
+			} as { [id: string]: string })[id];
+			const typingStatus = ({ scr: 'brn', stun: 'par', fsb: 'frz', tox: 'psn' } as { [id: string]: string })[id] || id;
 			if (
-				(id === 'brn' || id === 'scr') && !this.status && !this.fainted &&
+				typingEffect && !this.status && !this.fainted &&
 				sourceEffect?.effectType !== 'Item' && !(sourceEffect as Move | null)?.status &&
-				!this.battle.dex.getImmunity('brn', this)
+				!(source?.hasAbility('corrosion') && (id === 'psn' || id === 'tox')) &&
+				!this.battle.dex.getImmunity(typingStatus, this)
 			) {
-				this.battle.add('-activate', this, id === 'scr' ? 'Scorch Typing' : 'Burn Typing');
+				this.battle.add('-activate', this, typingEffect);
 				return false;
 			}
 			return Pokemon.prototype.trySetStatus.call(this, status, source, sourceEffect);

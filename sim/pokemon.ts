@@ -1732,8 +1732,9 @@ export class Pokemon {
 			!ignoreImmunities && status.id && !(source?.hasAbility('corrosion') && ['tox', 'psn'].includes(status.id))
 		) {
 			// the game currently never ignores immunities
-			// fan game minor/severe pairs share their canon status's immunities (Toxic/Poison, Scorch/Burn, Stun/Paralysis)
-			const immunityStatus = ({ tox: 'psn', scr: 'brn', stun: 'par' } as { [id: string]: string })[status.id] || status.id;
+			// fan game minor/severe pairs share their canon status's immunities (Toxic/Poison, Scorch/Burn, Stun/Paralysis, Frostbite/Frozen)
+			const sharedImmunity: { [id: string]: string } = { tox: 'psn', scr: 'brn', stun: 'par', fsb: 'frz' };
+			const immunityStatus = sharedImmunity[status.id] || status.id;
 			if (!this.runStatusImmunity(immunityStatus)) {
 				this.battle.debug('immune to status');
 				if ((sourceEffect as Move)?.status) {

@@ -212,6 +212,15 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 		alreadyStarted: "#brn",
 		damage: "  {POKEMON} was hurt by Scorch!",
 	},
+	fsb: {
+		start: "  {POKEMON} got frostbite!",
+		startFromItem: "#frz",
+		end: "  {POKEMON} thawed out!",
+		endFromItem: "  {POKEMON}'s {ITEM} defrosted it!",
+		endFromMove: "  {POKEMON}'s {MOVE} melted the ice!",
+		alreadyStarted: "  {POKEMON} already has frostbite!",
+		damage: "  {POKEMON} was hurt by Frostbite!",
+	},
 	frz: {
 		start: "  {POKEMON} was frozen solid!",
 		alreadyStarted: "  {POKEMON} is already frozen solid!",
@@ -219,6 +228,7 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 		endFromItem: "  {POKEMON}'s {ITEM} defrosted it!",
 		endFromMove: "  {POKEMON}'s {MOVE} melted the ice!",
 		cant: "{POKEMON} is frozen solid!",
+		damage: "  {POKEMON} was hurt by the Freeze!",
 	},
 	par: {
 		start: "  {POKEMON} was paralyzed! It will be Staggered the next time it tries to act.",
@@ -294,12 +304,30 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 	flinchevade: {
 		activate: "Flinching let {POKEMON} avoid the Attack!",
 	},
-	// typing stopped a Burn/Scorch that would have landed (12/08/26)
+	// typing stopped a status that would have landed (12/08/26)
 	burntyping: {
 		activate: "{POKEMON}'s typing protected it from being Burned!",
 	},
 	scorchtyping: {
 		activate: "{POKEMON}'s typing protected it from being Scorched!",
+	},
+	frostbitetyping: {
+		activate: "{POKEMON}'s typing protected it from being Frostbitten!",
+	},
+	freezetyping: {
+		activate: "{POKEMON}'s typing protected it from being Frozen!",
+	},
+	stuntyping: {
+		activate: "{POKEMON}'s typing protected it from being Stunned!",
+	},
+	paralysistyping: {
+		activate: "{POKEMON}'s typing protected it from being Paralyzed!",
+	},
+	poisontyping: {
+		activate: "{POKEMON}'s typing protected it from being Poisoned!",
+	},
+	toxictyping: {
+		activate: "{POKEMON}'s typing protected it from being Badly Poisoned!",
 	},
 	heal: {
 		fail: "  {POKEMON}'s HP is full!",

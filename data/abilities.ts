@@ -2501,7 +2501,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 	},
 	magmaarmor: {
 		onUpdate(pokemon) {
-			if (pokemon.status === 'frz') {
+			if (pokemon.status === 'frz' || pokemon.status === 'fsb') {
 				this.add('-activate', pokemon, 'ability: Magma Armor');
 				pokemon.cureStatus();
 			}
@@ -4870,7 +4870,7 @@ export const Abilities: import('../sim/dex-abilities').AbilityDataTable = {
 		onAfterSetStatus(status, target, source, effect) {
 			if (!source || source === target) return;
 			if (effect?.id === 'toxicspikes') return;
-			if (status.id === 'slp' || status.id === 'frz') return;
+			if (status.id === 'slp' || status.id === 'frz' || status.id === 'fsb') return;
 			this.add('-activate', target, 'ability: Synchronize');
 			// Hack to make status-prevention abilities think Synchronize is a status move
 			// and show messages when activating against it.
