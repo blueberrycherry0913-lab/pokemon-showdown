@@ -4,6 +4,12 @@
  * canon-flinch version); every other move with a flinch chance now inflicts the new partial Flinch.
  */
 export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
+	// Earthquake is a "Grounded" move (12/08/26, user): it can't hit an Airborne target. Flags are copied from stock
+	// because `inherit` replaces the flags object rather than merging it.
+	earthquake: {
+		inherit: true,
+		flags: { protect: 1, mirror: 1, nonsky: 1, metronome: 1, grounded: 1 },
+	},
 	// (TEST) moves (12/08/26): debug moves for trying the status mechanics. TESTER learns every move automatically.
 	// Always hit, Normal (Beast) type. The two volatile ones have +5 priority so they land before the target has moved
 	// (Flinch / Staggered only matter if the target hasn't acted yet this turn).
