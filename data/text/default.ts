@@ -28,7 +28,7 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 
 		zEffect: "  {POKEMON} unleashes its full-force Z-Move!",
 		move: "{POKEMON} used **{MOVE}**!",
-		abilityActivation: "[{POKEMON}'s {ABILITY}]",
+		abilityActivation: "[{ABILITY}]",
 
 		mega: "  {POKEMON}'s {ITEM} is reacting to the Key Stone!",
 		megaNoItem: "  {POKEMON} is reacting to {TRAINER}'s Key Stone!",
