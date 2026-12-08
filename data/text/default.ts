@@ -270,6 +270,17 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 	staggered: {
 		cant: "{POKEMON} was staggered and couldn't move!",
 	},
+	// Glancing Hit readouts (12/08/26): a normal glance (second accuracy roll), a Flinched user's move that connects
+	// (as a glance), and a Flinched user's move that misses ({POKEMON} is the target)
+	glancinghit: {
+		activate: "It didn't fully connect, it was a Glancing Hit!",
+	},
+	flinchglance: {
+		activate: "Flinching caused {POKEMON} to land a Glancing Hit!",
+	},
+	flinchevade: {
+		activate: "Flinching let {POKEMON} avoid the Attack!",
+	},
 	heal: {
 		fail: "  {POKEMON}'s HP is full!",
 	},

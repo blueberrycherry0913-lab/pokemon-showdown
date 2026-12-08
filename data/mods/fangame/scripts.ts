@@ -229,10 +229,11 @@ export const Scripts: ModdedBattleScriptsData = {
 					accuracy = this.battle.runEvent('Accuracy', target, pokemon, move, accuracy);
 				}
 				const result = resolveAccuracy(this.battle, pokemon, move, accuracy);
+				const flinched = move.category !== 'Status' && !move.ohko && !!pokemon.volatiles['flinch'];
 				if (result !== 'miss') {
 					if (result === 'glance') {
 						move.glancingTargets!.push(target);
-						this.battle.add('-message', 'It was a glancing hit!');
+						this.battle.add('-activate', pokemon, flinched ? 'Flinch Glance' : 'Glancing Hit');
 					}
 					hitResults[i] = true;
 					continue;
@@ -242,7 +243,12 @@ export const Scripts: ModdedBattleScriptsData = {
 					move.smartTarget = false;
 				} else {
 					if (!move.spreadHit) this.battle.attrLastMove('[miss]');
-					this.battle.add('-miss', pokemon, target);
+					// a Flinched user missing has its own readout instead of the usual miss line
+					if (flinched) {
+						this.battle.add('-activate', target, 'Flinch Evade');
+					} else {
+						this.battle.add('-miss', pokemon, target);
+					}
 				}
 				if (!move.ohko && pokemon.hasItem('blunderpolicy') && pokemon.useItem()) {
 					this.battle.boost({ spe: 2 }, pokemon);
@@ -258,7 +264,8 @@ export const Scripts: ModdedBattleScriptsData = {
 			const result = resolveAccuracy(this.battle, pokemon, move, accuracy);
 			if (result === 'glance') {
 				move.glancingTargets.push(target);
-				this.battle.add('-message', 'It was a glancing hit!');
+				const flinched = move.category !== 'Status' && !move.ohko && !!pokemon.volatiles['flinch'];
+				this.battle.add('-activate', pokemon, flinched ? 'Flinch Glance' : 'Glancing Hit');
 			}
 			return result !== 'miss';
 		},
