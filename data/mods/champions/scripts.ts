@@ -407,7 +407,7 @@ export const Scripts: ModdedBattleScriptsData = {
 
 				const isSTAB = move.forceSTAB || pokemon.hasType(type) || pokemon.getTypes(false, true).includes(type);
 				if (isSTAB) {
-					stab = 1.5;
+					stab = this.stabMultiplier(pokemon, move);
 				}
 
 				// The Stellar tera type makes this incredibly confusing

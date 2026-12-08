@@ -196,6 +196,7 @@ interface ModdedBattleActions {
 		move: ActiveMove, moveData: ActiveMove, isSecondary?: boolean, isSelf?: boolean
 	) => SpreadMoveDamage;
 	getZMove?: (this: BattleActions, move: Move, pokemon: Pokemon, skipChecks?: boolean) => string | true | undefined;
+	stabMultiplier?: (this: BattleActions, pokemon: Pokemon, move: ActiveMove) => number;
 	multiAccuracyRoll?: (
 		this: BattleActions, pokemon: Pokemon, target: Pokemon, move: ActiveMove, accuracy: number | true
 	) => boolean;

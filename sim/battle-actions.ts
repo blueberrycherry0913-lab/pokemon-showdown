@@ -822,6 +822,10 @@ export class BattleActions {
 	 * The accuracy roll for hit 2+ of a multiaccuracy move (Triple Axel...). Returns false to stop the move.
 	 * The fan game overrides it to roll hit / Glancing Hit / miss on every hit.
 	 */
+	/** The STAB multiplier for a move that gets STAB (a mod hook: the fan game ranks pure/primary/secondary types) */
+	stabMultiplier(pokemon: Pokemon, move: ActiveMove): number {
+		return 1.5;
+	}
 	multiAccuracyRoll(pokemon: Pokemon, target: Pokemon, move: ActiveMove, accuracy: number | true) {
 		return accuracy === true || this.battle.randomChance(accuracy, 100);
 	}
@@ -1829,7 +1833,7 @@ export class BattleActions {
 
 			const isSTAB = move.forceSTAB || pokemon.hasType(type) || pokemon.getTypes(false, true).includes(type);
 			if (isSTAB) {
-				stab = 1.5;
+				stab = this.stabMultiplier(pokemon, move);
 			}
 
 			// The Stellar tera type makes this incredibly confusing

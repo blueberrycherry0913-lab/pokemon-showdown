@@ -259,6 +259,15 @@ export const Scripts: ModdedBattleScriptsData = {
 		},
 		// Moves that roll accuracy on every hit (Triple Axel, Triple Kick, Population Bomb): hit 2+ each resolve hit /
 		// Glancing Hit / miss again, and a glance only lasts for the hit that rolled it.
+		// STAB rework (12/08/26): a Pure-type (one type) gets 1.6x on its type, otherwise the Primary type gets 1.5x
+		// and the Secondary (or an added) type 1.4x. Adaptability etc. still override this through ModifySTAB.
+		stabMultiplier(pokemon, move) {
+			const types = pokemon.getTypes(false, true);
+			const index = types.indexOf(move.type);
+			if (index < 0) return 1.5; // forced STAB (or Terastal) without a matching type
+			if (types.length === 1) return 1.6;
+			return index === 0 ? 1.5 : 1.4;
+		},
 		multiAccuracyRoll(pokemon, target, move, accuracy) {
 			move.glancingTargets = (move.glancingTargets || []).filter(t => t !== target);
 			const result = resolveAccuracy(this.battle, pokemon, move, accuracy);
