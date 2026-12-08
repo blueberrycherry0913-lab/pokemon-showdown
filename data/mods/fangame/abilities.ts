@@ -137,8 +137,20 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		flags: {},
 		rating: 3,
 	},
+	// Backend made visible (12/08/26): the ability says so when it cancels a Critical Hit that was rolled
+	battlearmor: {
+		inherit: true,
+		onCriticalHit(target) {
+			this.add('-activate', target, 'ability: Battle Armor');
+			return false;
+		},
+	},
 	shellarmor: {
 		inherit: true,
+		onCriticalHit(target) {
+			this.add('-activate', target, 'ability: Shell Armor');
+			return false;
+		},
 		desc: "Immune to Critical Hits, and halves damage from Slicing Moves.",
 		shortDesc: "Immune to Critical Hits, and halves damage from Slicing Moves.",
 		onSourceModifyDamage(damage, source, target, move) {

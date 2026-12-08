@@ -145,6 +145,7 @@ export const AbilitiesText: { [id: IDEntry]: AbilityText } = {
 	},
 	battlearmor: {
 		name: "Battle Armor",
+		activate: "{POKEMON}'s Battle Armor blocked the Critical Hit!",
 		shortDesc: "This Pokemon cannot be struck by a critical hit.",
 	},
 	battlebond: {
@@ -1659,6 +1660,7 @@ export const AbilitiesText: { [id: IDEntry]: AbilityText } = {
 	},
 	shellarmor: {
 		name: "Shell Armor",
+		activate: "{POKEMON}'s Shell Armor blocked the Critical Hit!",
 		shortDesc: "This Pokemon cannot be struck by a critical hit.",
 	},
 	shielddust: {

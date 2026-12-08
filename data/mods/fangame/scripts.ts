@@ -343,6 +343,17 @@ export const Scripts: ModdedBattleScriptsData = {
 			if (this.status === 'brn' && (id === 'brn' || id === 'scr')) {
 				return this.setStatus('scr', source, sourceEffect);
 			}
+			// Backend made visible (12/08/26): say so when typing (Fire) is what stopped a Burn/Scorch that would have landed.
+			// Skipped for status moves (canon already prints "It doesn't affect..."), items (Flame Orb retries every turn),
+			// and Pokemon that already have a status (the burn would have been refused anyway).
+			if (
+				(id === 'brn' || id === 'scr') && !this.status && !this.fainted &&
+				sourceEffect?.effectType !== 'Item' && !(sourceEffect as Move | null)?.status &&
+				!this.battle.dex.getImmunity('brn', this)
+			) {
+				this.battle.add('-activate', this, id === 'scr' ? 'Scorch Typing' : 'Burn Typing');
+				return false;
+			}
 			return Pokemon.prototype.trySetStatus.call(this, status, source, sourceEffect);
 		},
 		// Airborne / Grounded states (12/07/26). Every Pokemon is Grounded by default. Air type (Flying), Levitate,

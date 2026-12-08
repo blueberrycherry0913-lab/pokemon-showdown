@@ -281,6 +281,13 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 	flinchevade: {
 		activate: "Flinching let {POKEMON} avoid the Attack!",
 	},
+	// typing stopped a Burn/Scorch that would have landed (12/08/26)
+	burntyping: {
+		activate: "{POKEMON}'s typing protected it from being Burned!",
+	},
+	scorchtyping: {
+		activate: "{POKEMON}'s typing protected it from being Scorched!",
+	},
 	heal: {
 		fail: "  {POKEMON}'s HP is full!",
 	},
