@@ -202,8 +202,6 @@ export class Battle {
 	/** the state of everything on the field when the tie began; later tied moves work out their numbers from it */
 	speedTieSnapshot: SpeedTieSnapshot | null = null;
 	speedTieFreezing = false;
-	/** "pre-clash state" readout lines for the tied move that is about to run */
-	speedTieNotes: string[] = [];
 
 	effect: Effect;
 	effectState: EffectState;
@@ -2809,16 +2807,16 @@ export class Battle {
 			const banner = [
 				`<div class="broadcast-blue" style="text-align:center;padding:6px 10px">`,
 				`<strong style="font-size:14pt">⚡ Speed Tie!</strong><br/>`,
-				`${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} are Speed Tied at ${action.speed} Speed! `,
-				`They act at the same time: no one is knocked out, switched or phazed until all of them have moved.</div>`,
+				`${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} act at the same time!</div>`,
 			];
 			this.add('html', banner.join(''));
+			// marker for the client: pause here so the tie is announced before anything plays
+			this.add('-activate', action.pokemon, 'Speed Tie');
 			this.add('');
 			this.speedTieGroup = group;
 			this.speedTieSegments = [];
 			this.speedTieSnapshot = this.speedTieTake();
 		}
-		this.speedTieNotes = this.speedTieDescribePending(action.pokemon);
 		this.speedTieLogStart = this.log.length;
 		return true;
 	}
@@ -2839,28 +2837,6 @@ export class Battle {
 			pseudoWeather: { ...this.field.pseudoWeather },
 			sideConditions: new Map(this.sides.map(side => [side, { ...side.sideConditions }])),
 		};
-	}
-
-	/** Readout lines (one per Pokemon that the clash has already changed) for the tied move `mover` is about to use. */
-	speedTieDescribePending(mover: Pokemon): string[] {
-		const snap = this.speedTieSnapshot;
-		if (!snap || !this.speedTieSegments.length) return [];
-		const lines: string[] = [];
-		for (const [p, s] of snap.pokemon) {
-			if (!p.isActive) continue;
-			const what: string[] = [];
-			if (p.status !== s.status && p.status) what.push(this.dex.conditions.get(p.status).name);
-			if (p.hp < s.hp) what.push('lost HP');
-			if (p.hp > s.hp) what.push('healed HP');
-			if ((Object.keys(p.boosts) as BoostID[]).some(k => p.boosts[k] !== s.boosts[k])) what.push('stat changes');
-			if (p.item !== s.item) what.push('item change');
-			for (const id of Object.keys(p.volatiles)) {
-				if (!(id in s.volatiles)) what.push(this.dex.conditions.get(id).name || id);
-			}
-			if (!what.length) continue;
-			lines.push(`|-activate|${mover}|Speed Tie|[of] ${p}|[variant] ${p === mover ? 'Pending' : 'PendingFoe'}|[name] ${what.join(', ')}`);
-		}
-		return lines;
 	}
 
 	/**
@@ -2937,12 +2913,6 @@ export class Battle {
 	/** Takes the log of the tied move that just ran out of the main log, to be interleaved in speedTieFinish(). */
 	speedTieCapture() {
 		const lines = this.log.splice(this.speedTieLogStart);
-		if (this.speedTieNotes.length) {
-			// the notes explain the numbers of the move that was just used, so they go right under its |move| line
-			const at = lines.findIndex(l => l.startsWith('|move|'));
-			lines.splice(at < 0 ? 0 : at + 1, 0, ...this.speedTieNotes);
-			this.speedTieNotes = [];
-		}
 		this.speedTieSegments.push(lines);
 	}
 
@@ -2961,7 +2931,6 @@ export class Battle {
 		const segments = this.speedTieSegments;
 		this.speedTieGroup = null;
 		this.speedTieSnapshot = null;
-		this.speedTieNotes = [];
 		this.speedTieSegments = [];
 		// only HP/status style minor lines are tagged: a [simult] on a |move| (Metronome...) or |html| line would be wrong
 		const tag = (line: string) => (line.startsWith('|-') && !line.startsWith('|-message|') ? line + '|[simult]' : line);
