@@ -175,6 +175,89 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 			if (move.type === 'Fire') thermalCounter(this, target, move, 'frz', 'fsb', true);
 		},
 	},
+	// Spite family (12/08/26): non-volatile statuses that choke boosts and drain PP.
+	// - Spited (spt, minor): 10% max HP per turn, can't gain stat boosts (existing ones stay), every move the
+	//   Pokemon uses costs 1 extra PP.
+	// - Cursed (cur, severe): 10% max HP on its first turn, +10% more each turn it stays active (the counter restarts
+	//   when it switches in), can't gain boosts AND loses the ones it has, every move costs 1 extra PP.
+	// Spited again, or Cursed, while Spited escalates to Cursed (see trySetStatus in scripts.ts).
+	spt: {
+		name: 'spt',
+		effectType: 'Status',
+		onStart(target, source, sourceEffect) {
+			if (sourceEffect?.effectType === 'Ability') {
+				this.add('-status', target, 'spt', '[from] ability: ' + sourceEffect.name, `[of] ${source}`);
+			} else {
+				this.add('-status', target, 'spt');
+			}
+		},
+		onResidualOrder: 10,
+		onResidual(pokemon) {
+			this.damage(pokemon.baseMaxhp / 10);
+		},
+		onTryBoost(boost, target) {
+			let blocked = false;
+			let stat: BoostID;
+			for (stat in boost) {
+				if (boost[stat]! > 0) {
+					delete boost[stat];
+					blocked = true;
+				}
+			}
+			if (blocked) this.add('-activate', target, 'Spite Block');
+		},
+		onTryMove(pokemon, target, move) {
+			if (move.sourceEffect) return; // a move called by another move doesn't spend the caller's PP
+			if (pokemon.deductPP(move, 1)) this.add('-activate', pokemon, 'Spite PP');
+		},
+	},
+	cur: {
+		name: 'cur',
+		effectType: 'Status',
+		onStart(target, source, sourceEffect) {
+			if (sourceEffect?.effectType === 'Ability') {
+				this.add('-status', target, 'cur', '[from] ability: ' + sourceEffect.name, `[of] ${source}`);
+			} else {
+				this.add('-status', target, 'cur');
+			}
+			this.effectState.turns = 0;
+		},
+		onSwitchIn() {
+			this.effectState.turns = 0;
+		},
+		onResidualOrder: 10,
+		onResidual(pokemon) {
+			this.effectState.turns++;
+			this.damage(pokemon.baseMaxhp * this.effectState.turns / 10);
+		},
+		onTryBoost(boost, target) {
+			let blocked = false;
+			let stat: BoostID;
+			for (stat in boost) {
+				if (boost[stat]! > 0) {
+					delete boost[stat];
+					blocked = true;
+				}
+			}
+			if (blocked) this.add('-activate', target, 'Curse Block');
+		},
+		onUpdate(pokemon) {
+			let purged = false;
+			let stat: BoostID;
+			for (stat in pokemon.boosts) {
+				if (pokemon.boosts[stat] > 0) {
+					pokemon.boosts[stat] = 0;
+					this.add('-setboost', pokemon, stat, 0, '[silent]');
+					purged = true;
+				}
+			}
+			if (purged) this.add('-activate', pokemon, 'Curse Purge');
+		},
+		onTryMove(pokemon, target, move) {
+			if (move.sourceEffect) return;
+			if (pokemon.deductPP(move, 1)) this.add('-activate', pokemon, 'Curse PP');
+		},
+	},
 	// Sleep (12/08/26): exactly 2 turns of immobility (no RNG), a heal tax, a damage amp and a heavy-damage wake-up.
 	// - Duration: time starts at 3 and each Action Attempt ticks it, so the first 2 attempts are lost and the 3rd wakes up.
 	// - Heal tax: heals 1/10 max HP at the end of each turn on which sleep cost it its action.

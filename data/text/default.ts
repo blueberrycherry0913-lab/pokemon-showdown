@@ -230,6 +230,35 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 		endFromMove: "  {POKEMON}'s {MOVE} healed its freeze!",
 		damage: "  {POKEMON} was hurt by Freeze!",
 	},
+	spt: {
+		start: "  {POKEMON} was spited!",
+		alreadyStarted: "  {POKEMON} is already spited!",
+		end: "  {POKEMON} is no longer spited!",
+		endFromItem: "  {POKEMON}'s {ITEM} lifted its spite!",
+		damage: "  {POKEMON} was hurt by Spite!",
+	},
+	cur: {
+		start: "  {POKEMON} was cursed!",
+		alreadyStarted: "  {POKEMON} is already cursed!",
+		end: "  The curse was lifted from {POKEMON}!",
+		endFromItem: "  {POKEMON}'s {ITEM} lifted its curse!",
+		damage: "  {POKEMON} was hurt by the Curse!",
+	},
+	spiteblock: {
+		activate: "  {POKEMON}'s stats can't be raised while it is spited!",
+	},
+	curseblock: {
+		activate: "  {POKEMON}'s stats can't be raised while it is cursed!",
+	},
+	cursepurge: {
+		activate: "  The curse stripped away {POKEMON}'s stat boosts!",
+	},
+	spitepp: {
+		activate: "  Spite drained an extra PP from {POKEMON}'s move!",
+	},
+	cursepp: {
+		activate: "  The curse drained an extra PP from {POKEMON}'s move!",
+	},
 	par: {
 		start: "  {POKEMON} was paralyzed! It will be Staggered the next time it tries to act.",
 		alreadyStarted: "  {POKEMON} is already paralyzed!",

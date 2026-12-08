@@ -343,6 +343,9 @@ export const Scripts: ModdedBattleScriptsData = {
 			if (this.status === 'brn' && (id === 'brn' || id === 'scr')) {
 				return this.setStatus('scr', source, sourceEffect);
 			}
+			if (this.status === 'spt' && (id === 'spt' || id === 'cur')) {
+				return this.setStatus('cur', source, sourceEffect);
+			}
 			if (this.status === 'fsb' && (id === 'fsb' || id === 'frz')) {
 				return this.setStatus('frz', source, sourceEffect);
 			}
