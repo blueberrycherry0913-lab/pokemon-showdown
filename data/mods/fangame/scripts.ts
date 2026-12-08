@@ -80,6 +80,10 @@ export const Scripts: ModdedBattleScriptsData = {
 	inherit: 'champions',
 
 	init() {
+		// TESTER (12/07/26) learns every move that exists in this mod, so new custom moves are picked up automatically
+		const testerLearnset: NonNullable<import('../../../sim/dex-species').LearnsetData['learnset']> = {};
+		for (const id in this.data.Moves) testerLearnset[id as ID] = ['9M'];
+		this.data.Learnsets.tester = { learnset: testerLearnset };
 		for (const id in PokebilitiesAbilities) {
 			Object.assign(this.modData('Abilities', id), withoutInherit(PokebilitiesAbilities[id as IDEntry]));
 		}

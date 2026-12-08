@@ -6,6 +6,19 @@ const VENUSAUR_ABILITIES = {
 };
 
 export const Pokedex: import('../../../sim/dex-species').ModdedSpeciesDataTable = {
+	// TESTER (12/07/26): a debugging Pokemon. Beast (Normal) type, 100 in every stat, no abilities, and it can
+	// learn every move, including future custom ones (its learnset is built in init() in scripts.ts).
+	tester: {
+		num: -1000,
+		name: "TESTER",
+		types: ["Normal"],
+		baseStats: { hp: 100, atk: 100, def: 100, spa: 100, spd: 100, spe: 100 },
+		abilities: { 0: "No Ability" },
+		heightm: 1,
+		weightkg: 100,
+		color: "Gray",
+		eggGroups: ["Undiscovered"],
+	},
 	gloom: { inherit: true, abilities: { 0: "Chlorophyll", H: "Rancid Stench" } },
 	grimer: { inherit: true, abilities: { 0: "Rancid Stench", 1: "Sticky Hold", H: "Poison Touch" } },
 	muk: { inherit: true, abilities: { 0: "Rancid Stench", 1: "Sticky Hold", H: "Poison Touch" } },
