@@ -344,4 +344,36 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		flags: {},
 		rating: 2.5,
 	},
+	// Type Abilities (12/09/26): every Pokemon of a type has that type's ability just for being that type. These are not
+	// slotted on species: the behavior is in scripts.ts (Fire, Grass) and the "Type Abilities" rule (Water). The entries
+	// exist for the readout (header + short description), the Pokedex description and the pop-up category.
+	firetype: {
+		num: 10015,
+		name: "Fire Type",
+		desc: "Immunity to Burn and Scorch.",
+		shortDesc: "Immunity to Burn and Scorch.",
+		popupCategory: 'Immunities',
+		isNonstandard: 'Unobtainable',
+		flags: {},
+		rating: 0,
+	},
+	watertype: {
+		num: 10016,
+		name: "Water Type",
+		desc: "Purges Non-Volatile Status Conditions 3 turns after infliction. (Lowers them by 1 stage if they are severe, does not reset on switch out)",
+		shortDesc: "Purges Non-Volatile Status Conditions 3 turns after infliction.",
+		isNonstandard: 'Unobtainable',
+		flags: {},
+		rating: 0,
+	},
+	grasstype: {
+		num: 10017,
+		name: "Grass Type",
+		desc: "Immunity to Powder Moves/Abilities and Leech Seed.",
+		shortDesc: "Immunity to Powder Moves/Abilities and Leech Seed.",
+		popupCategory: 'Immunities',
+		isNonstandard: 'Unobtainable',
+		flags: {},
+		rating: 0,
+	},
 };

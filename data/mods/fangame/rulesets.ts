@@ -1,3 +1,5 @@
+/** Water Type purge: a severe status steps down to this one (anything else is cured) */
+const WATER_PURGE_STEPS: { [status: string]: string } = { tox: 'psn', scr: 'brn', frz: 'fsb', par: 'stun', cur: 'spt' };
 export const Rulesets: import('../../../sim/dex-formats').ModdedFormatDataTable = {
 	allabilitiesactive: {
 		effectType: 'Rule',
@@ -65,6 +67,39 @@ export const Rulesets: import('../../../sim/dex-formats').ModdedFormatDataTable 
 		desc: "Fan game: every Pok&eacute;mon has 0 IVs in every stat instead of 31 (stats are calculated with 0).",
 		onChangeSet(set) {
 			set.ivs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+		},
+	},
+	typeabilities: {
+		effectType: 'Rule',
+		name: 'Type Abilities',
+		desc: "Fan game: every Pok&eacute;mon has the ability of each of its types (see the Type Abilities in the abilities data).",
+		onBegin() {
+			this.add('rule', 'Type Abilities: Pokémon have an ability for each of their types');
+		},
+		// Water Type: purges a Non-Volatile status 3 turns after infliction (the turn it lands is turn 1). The timer lives
+		// on pokemon.m.waterPurge, so it survives switching out and escalation. A severe status steps down one stage and
+		// starts a new timer. Volatile conditions (Perish Song, confusion...) are never purged. Format-level onResidual
+		// fires once per active Pokemon.
+		onResidualOrder: 100,
+		onResidual(pokemon) {
+			if (!pokemon.hasType('Water') || pokemon.fainted) return;
+			const water: { turns?: number } = pokemon.m.waterPurge ||= {};
+			if (!pokemon.status) {
+				delete water.turns;
+				return;
+			}
+			water.turns = (water.turns || 0) + 1;
+			if (water.turns < 3) return;
+			water.turns = 0;
+			this.add('-activate', pokemon, 'ability: Water Type');
+			const minor = WATER_PURGE_STEPS[pokemon.status];
+			if (minor) {
+				pokemon.m.thermalDemote = true; // the new status's onStart stays silent (the readout says it all)
+				pokemon.setStatus(minor, null, null, true);
+				pokemon.m.thermalDemote = false;
+			} else {
+				pokemon.cureStatus(true);
+			}
 		},
 	},
 };

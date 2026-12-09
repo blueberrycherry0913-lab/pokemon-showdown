@@ -399,15 +399,24 @@ export const Scripts: ModdedBattleScriptsData = {
 				// Stun escalates to Paralysis (Electric types, Limber etc. still get their say via setStatus's checks)
 				return this.setStatus('par', source, sourceEffect);
 			}
+			// Fire Type ability (12/09/26): immune to Burn and Scorch. Reads out as the ability (also for status moves, and
+			// only when the status would have landed). Flame Orb is skipped because it retries every turn.
+			if (
+				(id === 'brn' || id === 'scr') && this.hasType('Fire') && !this.status && !this.fainted &&
+				sourceEffect?.effectType !== 'Item'
+			) {
+				this.battle.add('-activate', this, 'ability: Fire Type');
+				return false;
+			}
 			// Backend made visible (12/08/26): say so when typing is what stopped a status that would have landed
 			// (Fire vs Burn/Scorch, Ice vs Frostbite/Frozen, Electric vs Stun/Paralysis, Poison/Steel vs Poison/Toxic).
 			// Skipped for status moves (canon already prints "It doesn't affect..."), items (Flame Orb retries every turn),
 			// Corrosion, and Pokemon that already have a status (the status would have been refused anyway).
 			const typingEffect = ({
-				brn: 'Burn Typing', scr: 'Scorch Typing', fsb: 'Frostbite Typing', frz: 'Freeze Typing',
+				fsb: 'Frostbite Typing', frz: 'Freeze Typing',
 				stun: 'Stun Typing', par: 'Paralysis Typing', psn: 'Poison Typing', tox: 'Toxic Typing',
 			} as { [id: string]: string })[id];
-			const typingStatus = ({ scr: 'brn', stun: 'par', fsb: 'frz', tox: 'psn' } as { [id: string]: string })[id] || id;
+			const typingStatus = ({ stun: 'par', fsb: 'frz', tox: 'psn' } as { [id: string]: string })[id] || id;
 			if (
 				typingEffect && !this.status && !this.fainted &&
 				sourceEffect?.effectType !== 'Item' && !(sourceEffect as Move | null)?.status &&
@@ -436,6 +445,15 @@ export const Scripts: ModdedBattleScriptsData = {
 			if ('gravity' in this.battle.field.pseudoWeather || 'ingrain' in this.volatiles ||
 				'smackdown' in this.volatiles || item === 'ironball') return 'Grounded';
 			return 'Airborne';
+		},
+		// Grass Type ability (12/09/26): immune to Powder moves/abilities (the immunity itself is the Grass type chart's
+		// `powder` entry). Effect Spore is the one powder Ability, so its check is the one that reads out.
+		runStatusImmunity(type, message) {
+			const immune = Pokemon.prototype.runStatusImmunity.call(this, type, message);
+			if (!immune && type === 'powder' && this.hasType('Grass') && this.battle.effect?.id === 'effectspore') {
+				this.battle.add('-activate', this, 'ability: Grass Type');
+			}
+			return immune;
 		},
 		runImmunity(source, message) {
 			if (typeof source !== 'string' && source.flags['grounded'] && this.getState() === 'Airborne') {
@@ -479,5 +497,25 @@ export const Scripts: ModdedBattleScriptsData = {
 	const damage = actions.getDamage!;
 	actions.getDamage = function (this: BattleActions, ...args) {
 		return this.battle.speedTieFrozen(() => damage.apply(this, args));
+	};
+}
+
+// Grass Type ability (12/09/26): Powder moves and Leech Seed can't affect a Grass-type, and it says so. Canon only
+// prints "It doesn't affect..." (the Leech Seed check is in the move itself).
+{
+	const actions = Scripts.actions!;
+	const tryImmunity = BattleActions.prototype.hitStepTryImmunity;
+	actions.hitStepTryImmunity = function (this: BattleActions, targets, pokemon, move) {
+		const hitResults = [];
+		for (const target of targets) {
+			const seeds = move.volatileStatus === 'leechseed' || move.id === 'leechseed';
+			if (target.hasType('Grass') && (seeds || (move.flags['powder'] && target !== pokemon))) {
+				this.battle.add('-activate', target, 'ability: Grass Type');
+				hitResults.push(false);
+			} else {
+				hitResults.push(...tryImmunity.call(this, [target], pokemon, move));
+			}
+		}
+		return hitResults;
 	};
 }

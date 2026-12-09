@@ -342,6 +342,7 @@ interface ModdedBattlePokemon {
 	recalculateStats?: (this: Pokemon) => void;
 	runEffectiveness?: (this: Pokemon, move: ActiveMove) => number;
 	runImmunity?: (this: Pokemon, source: ActiveMove | string, message?: boolean) => boolean;
+	runStatusImmunity?: (this: Pokemon, type: string, message?: boolean) => boolean;
 	runTrappingImmunity?: (this: Pokemon, message?: boolean) => boolean;
 	setAbility?: (
 		this: Pokemon, ability: string | Ability, source?: Pokemon | null, sourceEffect?: Effect | null,
