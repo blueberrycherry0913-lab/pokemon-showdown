@@ -354,12 +354,6 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 		activate: "Flinching let {POKEMON} avoid the Attack!",
 	},
 	// typing stopped a status that would have landed (12/08/26)
-	frostbitetyping: {
-		activate: "{POKEMON}'s typing protected it from being Frostbitten!",
-	},
-	freezetyping: {
-		activate: "{POKEMON}'s typing protected it from being Frozen!",
-	},
 	stuntyping: {
 		activate: "{POKEMON}'s typing protected it from being Stunned!",
 	},

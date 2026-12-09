@@ -332,6 +332,8 @@ export const TypeChart: import('../../../sim/dex-data').ModdedTypeDataTable = {
 	ghost: {
 		inherit: true,
 		damageTaken: {
+			cur: 3,
+			spt: 3,
 			Bug: 0,
 			Cosmic: 2,
 			Dark: 0,

@@ -97,6 +97,13 @@ function neutralizingGasSwitchIn(this: Battle, pokemon: Pokemon) {
 }
 
 /** Status Escalation abilities: the inflicter's minor status becomes the severe one (see Pokemon#trySetStatus) */
+/** Type Abilities that make a type immune to some statuses (see Pokemon#trySetStatus) */
+const TYPE_STATUS_BLOCKS = [
+	{ type: 'Fire', statuses: ['brn', 'scr'] },
+	{ type: 'Ice', statuses: ['fsb', 'frz'] },
+	{ type: 'Ghost', statuses: ['spt', 'cur'] },
+];
+
 const STATUS_ESCALATORS = [
 	{ ability: 'superheated', name: 'Superheated', from: 'brn', to: 'scr' },
 	{ ability: 'extremepotency', name: 'Extreme Potency', from: 'psn', to: 'tox' },
@@ -145,6 +152,32 @@ export const Scripts: ModdedBattleScriptsData = {
 			}
 			typeData.damageTaken = damageTaken;
 		}
+		// Bug Type ability (12/09/26): immune to Entry Hazards other than Sticky Web. A Bug/Poison still absorbs Toxic Spikes
+		// (that is the Poison type's own rule, not a hazard hit).
+		for (const id of ['spikes', 'stealthrock', 'toxicspikes', 'gmaxsteelsurge']) {
+			const move = this.modData('Moves', id);
+			const condition = { ...move.condition };
+			const original = condition.onSwitchIn!;
+			condition.onSwitchIn = function (this: Battle, pokemon: Pokemon) {
+				if (pokemon.hasType('Bug') && !(id === 'toxicspikes' && pokemon.hasType('Poison'))) {
+					// one readout per switch-in, however many hazards are up
+					const last = this.log[this.log.length - 1] || '';
+					if (!(last.startsWith('|-activate|') && last.endsWith('|ability: Bug Type'))) {
+						this.add('-activate', pokemon, 'ability: Bug Type');
+					}
+					return;
+				}
+				return original.call(this, pokemon);
+			} as typeof original;
+			move.condition = condition;
+		}
+		// Ghost Type ability: a Ghost can still be bound (and take the damage) but never held in place; say so
+		const binding = this.modData('Conditions', 'partiallytrapped');
+		const bindStart = binding.onStart!;
+		binding.onStart = function (this: Battle, pokemon: Pokemon, source: Pokemon) {
+			if (pokemon.hasType('Ghost')) this.add('-activate', pokemon, 'ability: Ghost Type');
+			return bindStart.call(this, pokemon, source);
+		} as typeof bindStart;
 		// "Move Disable" tag (12/05/26): abilities that block it (Aroma Veil) block all of these
 		for (const id of ['disable', 'encore', 'taunt', 'torment']) {
 			const move = this.modData('Moves', id);
@@ -399,13 +432,12 @@ export const Scripts: ModdedBattleScriptsData = {
 				// Stun escalates to Paralysis (Electric types, Limber etc. still get their say via setStatus's checks)
 				return this.setStatus('par', source, sourceEffect);
 			}
-			// Fire Type ability (12/09/26): immune to Burn and Scorch. Reads out as the ability (also for status moves, and
-			// only when the status would have landed). Flame Orb is skipped because it retries every turn.
-			if (
-				(id === 'brn' || id === 'scr') && this.hasType('Fire') && !this.status && !this.fainted &&
-				sourceEffect?.effectType !== 'Item'
-			) {
-				this.battle.add('-activate', this, 'ability: Fire Type');
+			// Type Abilities that block a status (12/09/26): Fire (Burn, Scorch), Ice (Frostbite, Freeze), Ghost (Spite, Curse).
+			// They read out as the ability (also for status moves, and only when the status would have landed). Flame Orb
+			// is skipped because it retries every turn.
+			const typeBlock = TYPE_STATUS_BLOCKS.find(b => b.statuses.includes(id) && this.hasType(b.type));
+			if (typeBlock && !this.status && !this.fainted && sourceEffect?.effectType !== 'Item') {
+				this.battle.add('-activate', this, 'ability: ' + typeBlock.type + ' Type');
 				return false;
 			}
 			// Backend made visible (12/08/26): say so when typing is what stopped a status that would have landed
@@ -413,7 +445,6 @@ export const Scripts: ModdedBattleScriptsData = {
 			// Skipped for status moves (canon already prints "It doesn't affect..."), items (Flame Orb retries every turn),
 			// Corrosion, and Pokemon that already have a status (the status would have been refused anyway).
 			const typingEffect = ({
-				fsb: 'Frostbite Typing', frz: 'Freeze Typing',
 				stun: 'Stun Typing', par: 'Paralysis Typing', psn: 'Poison Typing', tox: 'Toxic Typing',
 			} as { [id: string]: string })[id];
 			const typingStatus = ({ stun: 'par', fsb: 'frz', tox: 'psn' } as { [id: string]: string })[id] || id;
@@ -454,6 +485,17 @@ export const Scripts: ModdedBattleScriptsData = {
 				this.battle.add('-activate', this, 'ability: Grass Type');
 			}
 			return immune;
+		},
+		// Ghost Type ability (12/09/26): immune to being Trapped. Canon's check is kept; this adds the readout when a
+		// Move tries to trap (the per-turn trap checks of Arena Trap, binding moves etc. stay silent).
+		runTrappingImmunity(message) {
+			if (this.battle.gen >= 6 && this.hasType('Ghost')) {
+				if (message || this.battle.effect?.effectType === 'Move') {
+					this.battle.add('-activate', this, 'ability: Ghost Type');
+				}
+				return false;
+			}
+			return true;
 		},
 		runImmunity(source, message) {
 			if (typeof source !== 'string' && source.flags['grounded'] && this.getState() === 'Airborne') {
