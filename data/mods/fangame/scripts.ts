@@ -96,6 +96,14 @@ function neutralizingGasSwitchIn(this: Battle, pokemon: Pokemon) {
 	}
 }
 
+/** Status Escalation abilities: the inflicter's minor status becomes the severe one (see Pokemon#trySetStatus) */
+const STATUS_ESCALATORS = [
+	{ ability: 'superheated', name: 'Superheated', from: 'brn', to: 'scr' },
+	{ ability: 'extremepotency', name: 'Extreme Potency', from: 'psn', to: 'tox' },
+	{ ability: 'belowzero', name: 'Below Zero', from: 'fsb', to: 'frz' },
+	{ ability: 'systemshocker', name: 'System Shocker', from: 'stun', to: 'par' },
+];
+
 export const Scripts: ModdedBattleScriptsData = {
 	// Speed Ties (12/08/26): opposing moves tied on priority AND Speed no longer get a coin flip. They are tagged as one
 	// group and resolved simultaneously by the engine (sim/battle.ts: speedTieEnter / speedTieFinish): faints, pivots
@@ -363,6 +371,18 @@ export const Scripts: ModdedBattleScriptsData = {
 		// Status Escalation (12/06/26): a Poisoned Pokemon that gets poisoned again becomes Badly Poisoned (Toxic); likewise Burned -> Scorched
 		trySetStatus(status, source = null, sourceEffect = null) {
 			const id = typeof status === 'string' ? status : status.id;
+			// Status Escalation abilities (design sheet, 12/08/26): a Pokemon whose Ability or Move inflicts the minor status
+			// inflicts the severe one instead. The ability's readout goes right before the status line (and only if it landed).
+			const escalation = source && STATUS_ESCALATORS.find(e => e.from === id && source.hasAbility(e.ability));
+			if (escalation) {
+				const at = this.battle.log.length;
+				const landed = this.trySetStatus(escalation.to, source, sourceEffect);
+				if (landed) {
+					this.battle.add('-activate', source, 'ability: ' + escalation.name);
+					this.battle.log.splice(at, 0, this.battle.log.pop()!);
+				}
+				return landed;
+			}
 			if (this.status === 'psn' && (id === 'psn' || id === 'tox')) {
 				return this.setStatus('tox', source, sourceEffect);
 			}

@@ -145,7 +145,6 @@ export const AbilitiesText: { [id: IDEntry]: AbilityText } = {
 	},
 	battlearmor: {
 		name: "Battle Armor",
-		activate: "Immunity to Critical Hits.",
 		shortDesc: "This Pokemon cannot be struck by a critical hit.",
 	},
 	battlebond: {
@@ -1660,8 +1659,6 @@ export const AbilitiesText: { [id: IDEntry]: AbilityText } = {
 	},
 	shellarmor: {
 		name: "Shell Armor",
-		activate: "Immunity to Critical Hits.",
-		activateSlicing: "Halves damage from Slicing Attacks.",
 		shortDesc: "This Pokemon cannot be struck by a critical hit.",
 	},
 	shielddust: {

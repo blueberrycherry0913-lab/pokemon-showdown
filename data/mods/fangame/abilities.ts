@@ -140,28 +140,38 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		flags: {},
 		rating: 3,
 	},
-	// Backend made visible (12/08/26): the ability says so when it cancels a Critical Hit that was rolled
+	// Design sheet (12/08/26): Shell Armor and Battle Armor are the same ability. Readouts are the short description:
+	// the ability always says what it does (no situational variants).
 	battlearmor: {
 		inherit: true,
+		popupCategory: 'Immunities',
+		desc: "Immune to Critical Hits, and halves damage from Slicing Attacks.",
+		shortDesc: "Immune to Critical Hits, and halves damage from Slicing Attacks.",
 		onCriticalHit(target) {
 			this.add('-activate', target, 'ability: Battle Armor');
 			return false;
+		},
+		onSourceModifyDamage(damage, source, target, move) {
+			if (move.flags['slicing']) {
+				this.debug('Battle Armor weaken');
+				this.add('-activate', target, 'ability: Battle Armor');
+				return this.chainModify(0.5);
+			}
 		},
 	},
 	shellarmor: {
 		popupCategory: 'Immunities',
 		inherit: true,
+		desc: "Immune to Critical Hits, and halves damage from Slicing Attacks.",
+		shortDesc: "Immune to Critical Hits, and halves damage from Slicing Attacks.",
 		onCriticalHit(target) {
 			this.add('-activate', target, 'ability: Shell Armor');
 			return false;
 		},
-		desc: "Immune to Critical Hits, and halves damage from Slicing Moves.",
-		shortDesc: "Immune to Critical Hits, and halves damage from Slicing Moves.",
 		onSourceModifyDamage(damage, source, target, move) {
 			if (move.flags['slicing']) {
 				this.debug('Shell Armor weaken');
-				// situational readout: the client picks the 'activateSlicing' line of this ability's text
-				this.add('-activate', target, 'ability: Shell Armor', '[variant] Slicing');
+				this.add('-activate', target, 'ability: Shell Armor');
 				return this.chainModify(0.5);
 			}
 		},
@@ -220,5 +230,118 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 	poisontouch: {
 		inherit: true,
 		popupCategory: 'Status Infliction',
+	},
+	// Design sheet rows 1-9 (12/08/26). Readouts: each ability just prints its short description.
+	vaporize: {
+		num: 10008,
+		name: "Vaporize",
+		desc: "Immune to Water-type Moves.",
+		shortDesc: "Immune to Water-type Moves.",
+		popupCategory: 'Immunities',
+		// "Type Immunity" tag: shown in the Pokedex's ability-adjusted type chart
+		typeMatchup: { Water: 0 },
+		onTryHit(target, source, move) {
+			if (target !== source && move.type === 'Water') {
+				this.add('-immune', target, '[from] ability: Vaporize');
+				return null;
+			}
+		},
+		flags: { breakable: 1 },
+		rating: 3.5,
+	},
+	// Status Escalation family: the part that turns the holder's Burn/Poison/Frostbite/Stun into the severe version
+	// is in scripts.ts (pokemon.trySetStatus); the immunities are here
+	superheated: {
+		num: 10009,
+		name: "Superheated",
+		desc: "Moves and Abilities that inflict Burn will inflict Scorch. Immune to Frostbite and Freeze.",
+		shortDesc: "Burn will inflict Scorch. Immune to Frostbite and Freeze.",
+		popupCategory: 'Status Infliction',
+		onSetStatus(status, target, source, effect) {
+			if (!['fsb', 'frz'].includes(status.id) || effect?.effectType === 'Item') return;
+			this.add('-immune', target, '[from] ability: Superheated');
+			return false;
+		},
+		flags: { breakable: 1 },
+		rating: 2.5,
+	},
+	// Flame Body is retired: Burning Body replaces it (design sheet note)
+	flamebody: {
+		inherit: true,
+		isNonstandard: 'Past',
+	},
+	burningbody: {
+		// Flame Body, renamed. Works on offense and defense (Poison Touch's offensive half is copied for the offense)
+		num: 10010,
+		name: "Burning Body",
+		desc: "Contact has a 33% chance to Burn the Attacker or Target.",
+		shortDesc: "Contact has a 33% chance to Burn the Attacker or Target.",
+		popupCategory: 'Status Infliction',
+		onDamagingHit(damage, target, source, move) {
+			if (this.checkMoveMakesContact(move, source, target) && this.randomChance(33, 100)) {
+				source.trySetStatus('brn', target);
+			}
+		},
+		onSourceDamagingHit(damage, target, source, move) {
+			// Shield Dust / Covert Cloak block the added effect, like Poison Touch
+			if (target.hasAbility('shielddust') || target.hasItem('covertcloak')) return;
+			if (this.checkMoveMakesContact(move, target, source) && this.randomChance(33, 100)) {
+				target.trySetStatus('brn', source);
+			}
+		},
+		flags: {},
+		rating: 2,
+	},
+	liquified: {
+		num: 10011,
+		name: "Liquified",
+		desc: "Halves damage from Physical Moves, but Water-type Attacks deal double damage.",
+		shortDesc: "Halves damage from Physical Moves, but Water-type Attacks deal double damage.",
+		popupCategory: 'Damage Reduction',
+		// "Type Reduction" tag: shown in the Pokedex's ability-adjusted type chart (the Physical half isn't a type)
+		typeMatchup: { Water: 2 },
+		onSourceModifyDamage(damage, source, target, move) {
+			// both halves apply to a Physical Water move (they net out to x1, but it still reads out: it did activate)
+			let mod = 1;
+			if (move.category === 'Physical') mod *= 0.5;
+			if (move.type === 'Water') mod *= 2;
+			if (move.category !== 'Physical' && move.type !== 'Water') return;
+			this.add('-activate', target, 'ability: Liquified');
+			return this.chainModify(mod);
+		},
+		flags: { breakable: 1 },
+		rating: 2,
+	},
+	extremepotency: {
+		num: 10012,
+		name: "Extreme Potency",
+		desc: "Moves and Abilities that inflict Poison will inflict Toxic.",
+		shortDesc: "Poison will inflict Toxic.",
+		popupCategory: 'Status Infliction',
+		flags: {},
+		rating: 2.5,
+	},
+	belowzero: {
+		num: 10013,
+		name: "Below Zero",
+		desc: "Moves and Abilities that inflict Frostbite will inflict Freeze. Immune to Burn and Scorch.",
+		shortDesc: "Frostbite will inflict Freeze. Immune to Burn and Scorch.",
+		popupCategory: 'Status Infliction',
+		onSetStatus(status, target, source, effect) {
+			if (!['brn', 'scr'].includes(status.id) || effect?.effectType === 'Item') return;
+			this.add('-immune', target, '[from] ability: Below Zero');
+			return false;
+		},
+		flags: { breakable: 1 },
+		rating: 2.5,
+	},
+	systemshocker: {
+		num: 10014,
+		name: "System Shocker",
+		desc: "Moves and Abilities that inflict Stun will inflict Paralyze.",
+		shortDesc: "Stun will inflict Paralyze.",
+		popupCategory: 'Status Infliction',
+		flags: {},
+		rating: 2.5,
 	},
 };

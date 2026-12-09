@@ -1,4 +1,4 @@
-/** Fan Game species changes (12/05/26): Stench is now Rancid Stench. Ability slots only. */
+/** Fan Game species changes (12/05/26): Stench is now Rancid Stench, Flame Body is now Burning Body. Ability slots only. */
 const CHARIZARD_ABILITIES = { 0: "Burning Soul", 1: "Honorbound", 2: "No Guard", 3: "Airborne" };
 const BLASTOISE_ABILITIES = { 0: "Pressurized Barrel", 1: "Shell Armor", 2: "Immunity", 3: "Heavy Cannon" };
 const VENUSAUR_ABILITIES = {
@@ -29,6 +29,30 @@ export const Pokedex: import('../../../sim/dex-species').ModdedSpeciesDataTable 
 	trubbish: { inherit: true, abilities: { 0: "Rancid Stench", 1: "Sticky Hold", H: "Aftermath" } },
 	garbodor: { inherit: true, abilities: { 0: "Rancid Stench", 1: "Weak Armor", H: "Aftermath" } },
 	garbodorgmax: { inherit: true, abilities: { 0: "Rancid Stench", 1: "Weak Armor", H: "Aftermath" } },
+	// Flame Body is now Burning Body (design sheet note, 12/09/26): every species that had it
+	ponyta: { inherit: true, abilities: { 0: "Run Away", 1: "Flash Fire", H: "Burning Body" } },
+	rapidash: { inherit: true, abilities: { 0: "Run Away", 1: "Flash Fire", H: "Burning Body" } },
+	magmar: { inherit: true, abilities: { 0: "Burning Body", H: "Vital Spirit" } },
+	moltres: { inherit: true, abilities: { 0: "Pressure", H: "Burning Body" } },
+	slugma: { inherit: true, abilities: { 0: "Magma Armor", 1: "Burning Body", H: "Weak Armor" } },
+	magcargo: { inherit: true, abilities: { 0: "Magma Armor", 1: "Burning Body", H: "Weak Armor" } },
+	magby: { inherit: true, abilities: { 0: "Burning Body", H: "Vital Spirit" } },
+	magmortar: { inherit: true, abilities: { 0: "Burning Body", H: "Vital Spirit" } },
+	heatran: { inherit: true, abilities: { 0: "Flash Fire", H: "Burning Body" } },
+	litwick: { inherit: true, abilities: { 0: "Flash Fire", 1: "Burning Body", H: "Infiltrator" } },
+	lampent: { inherit: true, abilities: { 0: "Flash Fire", 1: "Burning Body", H: "Infiltrator" } },
+	chandelure: { inherit: true, abilities: { 0: "Flash Fire", 1: "Burning Body", H: "Infiltrator" } },
+	larvesta: { inherit: true, abilities: { 0: "Burning Body", H: "Swarm" } },
+	volcarona: { inherit: true, abilities: { 0: "Burning Body", H: "Swarm" } },
+	fletchinder: { inherit: true, abilities: { 0: "Burning Body", H: "Gale Wings" } },
+	talonflame: { inherit: true, abilities: { 0: "Burning Body", H: "Gale Wings" } },
+	carkol: { inherit: true, abilities: { 0: "Steam Engine", 1: "Burning Body", H: "Flash Fire" } },
+	coalossal: { inherit: true, abilities: { 0: "Steam Engine", 1: "Burning Body", H: "Flash Fire" } },
+	coalossalgmax: { inherit: true, abilities: { 0: "Steam Engine", 1: "Burning Body", H: "Flash Fire" } },
+	sizzlipede: { inherit: true, abilities: { 0: "Flash Fire", 1: "White Smoke", H: "Burning Body" } },
+	centiskorch: { inherit: true, abilities: { 0: "Flash Fire", 1: "White Smoke", H: "Burning Body" } },
+	centiskorchgmax: { inherit: true, abilities: { 0: "Flash Fire", 1: "White Smoke", H: "Burning Body" } },
+	charcadet: { inherit: true, abilities: { 0: "Flash Fire", H: "Burning Body" } },
 	// Venusaur (Reborn row) and Mega Venusaur (the sheet's Mega Y): stats and abilities, from the design sheet's Pokemon tab
 	venusaur: {
 		inherit: true,
