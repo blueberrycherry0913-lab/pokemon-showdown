@@ -73,6 +73,7 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		},
 	},
 	burningsoul: {
+		popupCategory: 'Full Modifier',
 		num: 10003,
 		name: "Burning Soul",
 		desc: "Attacking Stats are boosted by a percentage, based on the Pokémon's Current HP. " +
@@ -105,6 +106,7 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		rating: 2,
 	},
 	airborne: {
+		popupCategory: 'Immunities',
 		// the Airborne state is implemented in scripts.ts (pokemon.getState); on its own it has no other effect yet (same for Levitate and Air types)
 		num: 10005,
 		name: "Airborne",
@@ -123,6 +125,7 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		rating: 2,
 	},
 	heavycannon: {
+		popupCategory: 'Power Booster',
 		num: 10007,
 		name: "Heavy Cannon",
 		desc: "Increases the Power of Cannon Moves by 25%.",
@@ -146,6 +149,7 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		},
 	},
 	shellarmor: {
+		popupCategory: 'Immunities',
 		inherit: true,
 		onCriticalHit(target) {
 			this.add('-activate', target, 'ability: Shell Armor');
@@ -163,6 +167,7 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		},
 	},
 	immunity: {
+		popupCategory: 'Immunities',
 		inherit: true,
 		desc: "Immune to Poison-type Moves; also immune to Poison and Toxic.",
 		shortDesc: "Immune to Poison-type Moves; also immune to Poison and Toxic.",
@@ -176,6 +181,7 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		},
 	},
 	thickfat: {
+		popupCategory: 'Damage Reduction',
 		inherit: true,
 		desc: "Halves damage from Fire, Ice, and Electric-type Attacks.",
 		shortDesc: "Halves damage from Fire, Ice, and Electric-type Attacks.",
@@ -193,5 +199,26 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 				return this.chainModify(0.5);
 			}
 		},
+	},
+	// Canon abilities that only get a popupCategory (client "Ability pop-ups" setting); everything else stays canon
+	prankster: {
+		inherit: true,
+		popupCategory: 'Move Modifier',
+	},
+	moldbreaker: {
+		inherit: true,
+		popupCategory: 'Full Modifier',
+	},
+	intimidate: {
+		inherit: true,
+		popupCategory: 'Switch-In Effect',
+	},
+	drizzle: {
+		inherit: true,
+		popupCategory: 'Weather Setting',
+	},
+	poisontouch: {
+		inherit: true,
+		popupCategory: 'Status Infliction',
 	},
 };

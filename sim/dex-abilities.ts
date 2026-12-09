@@ -45,6 +45,12 @@ export class Ability extends BasicEffect implements Readonly<BasicEffect> {
 	 * chart reads it; the ability's own battle code should use the same numbers.
 	 */
 	declare readonly typeMatchup?: { [type: string]: number };
+	/**
+	 * Fan game (12/08/26): which kind of ability this is, for the client's "Ability pop-ups" setting (how often
+	 * each kind shows its sprite pop-up). One of the names in the client's ABILITY_POPUP_CATEGORIES;
+	 * untagged abilities count as "Other".
+	 */
+	declare readonly popupCategory?: string;
 
 	constructor(data: AnyObject) {
 		super(data);
