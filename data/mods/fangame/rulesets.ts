@@ -76,6 +76,12 @@ export const Rulesets: import('../../../sim/dex-formats').ModdedFormatDataTable 
 		onBegin() {
 			this.add('rule', 'Type Abilities: Pokémon have an ability for each of their types');
 		},
+		// Steel Type (12/10/26): immune to Phasing (Roar, Whirlwind, Dragon Tail, Circle Throw, Red Card...)
+		onDragOut(pokemon) {
+			if (!pokemon.hasType('Steel')) return;
+			this.add('-activate', pokemon, 'ability: Steel Type');
+			return null;
+		},
 		// Water Type: purges a Non-Volatile status 3 turns after infliction (the turn it lands is turn 1). The timer lives
 		// on pokemon.m.waterPurge, so it survives switching out and escalation. A severe status steps down one stage and
 		// starts a new timer. Volatile conditions (Perish Song, confusion...) are never purged. Format-level onResidual

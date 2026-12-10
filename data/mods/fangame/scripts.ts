@@ -99,10 +99,13 @@ function neutralizingGasSwitchIn(this: Battle, pokemon: Pokemon) {
 
 /** Status Escalation abilities: the inflicter's minor status becomes the severe one (see Pokemon#trySetStatus) */
 /** Type Abilities that make a type immune to some statuses (see Pokemon#trySetStatus) */
-const TYPE_STATUS_BLOCKS = [
+const TYPE_STATUS_BLOCKS: { type: string, statuses: string[], foeOnly?: boolean }[] = [
 	{ type: 'Fire', statuses: ['brn', 'scr'] },
 	{ type: 'Ice', statuses: ['fsb', 'frz'] },
 	{ type: 'Ghost', statuses: ['spt', 'cur'] },
+	{ type: 'Electric', statuses: ['stun', 'par'] },
+	// Cosmic: only Sleep a foe inflicts (Rest, or an ally's move, still works)
+	{ type: 'Cosmic', statuses: ['slp'], foeOnly: true },
 ];
 
 const STATUS_ESCALATORS = [
@@ -444,20 +447,22 @@ export const Scripts: ModdedBattleScriptsData = {
 				// Stun escalates to Paralysis (Electric types, Limber etc. still get their say via setStatus's checks)
 				return this.setStatus('par', source, sourceEffect);
 			}
-			// Type Abilities that block a status (12/09/26): Fire (Burn, Scorch), Ice (Frostbite, Freeze), Ghost (Spite, Curse).
+			// Type Abilities that block a status (12/09/26): Fire (Burn, Scorch), Ice (Frostbite, Freeze), Ghost (Spite, Curse),
+			// Electric (Stun, Paralyze), Cosmic (Sleep from a foe) (12/10/26).
 			// They read out as the ability (also for status moves, and only when the status would have landed). Flame Orb
 			// is skipped because it retries every turn.
-			const typeBlock = TYPE_STATUS_BLOCKS.find(b => b.statuses.includes(id) && this.hasType(b.type));
+			const typeBlock = TYPE_STATUS_BLOCKS.find(b => b.statuses.includes(id) && this.hasType(b.type) &&
+				(!b.foeOnly || (!!source && !source.isAlly(this))));
 			if (typeBlock && !this.status && !this.fainted && sourceEffect?.effectType !== 'Item') {
 				this.battle.add('-activate', this, 'ability: ' + typeBlock.type + ' Type');
 				return false;
 			}
 			// Backend made visible (12/08/26): say so when typing is what stopped a status that would have landed
-			// (Fire vs Burn/Scorch, Ice vs Frostbite/Frozen, Electric vs Stun/Paralysis, Poison/Steel vs Poison/Toxic).
+			// (Poison/Steel vs Poison/Toxic; Electric's Stun/Paralysis immunity is its Type Ability now, above).
 			// Skipped for status moves (canon already prints "It doesn't affect..."), items (Flame Orb retries every turn),
 			// and Pokemon that already have a status (the status would have been refused anyway).
 			const typingEffect = ({
-				stun: 'Stun Typing', par: 'Paralysis Typing', psn: 'Poison Typing', tox: 'Toxic Typing',
+				psn: 'Poison Typing', tox: 'Toxic Typing',
 			} as { [id: string]: string })[id];
 			const typingStatus = ({ stun: 'par', fsb: 'frz', tox: 'psn' } as { [id: string]: string })[id] || id;
 			if (
