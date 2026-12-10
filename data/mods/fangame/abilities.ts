@@ -13,6 +13,11 @@ function burningSoulMult(hp: number, maxhp: number) {
 	return Math.max(0.25, 1 - 0.75 * (50 - percent) / 49);
 }
 
+/** Chlorophyll's 50% tier: Harsh Sun, or Grass Domain once it exists as a field condition with the id 'grassdomain' */
+function chlorophyllBoosted(battle: Battle, pokemon: Pokemon) {
+	return ['sunnyday', 'desolateland'].includes(pokemon.effectiveWeather()) || !!battle.field.pseudoWeather['grassdomain'];
+}
+
 export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTable = {
 	// Stench, renamed and reworked: no longer needs to attack
 	rancidstench: {
@@ -23,7 +28,9 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		onBeforeTurn(pokemon) {
 			for (const target of this.getAllActive()) {
 				if (target === pokemon || target.hasAbility('rancidstench')) continue;
-				if (this.randomChance(1, 4)) target.addVolatile('flinch', pokemon, this.effect);
+				if (this.randomChance(1, 4) && target.addVolatile('flinch', pokemon, this.effect)) {
+					this.add('-activate', pokemon, 'ability: Rancid Stench', `[of] ${target}`);
+				}
 			}
 		},
 		flags: {},
@@ -62,13 +69,20 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		inherit: true,
 		desc: "Speed boosted by 10%; increases to 50% in Harsh Sun or Grass Domain.",
 		shortDesc: "Speed boosted by 10%; increases to 50% in Harsh Sun or Grass Domain.",
+		// Readouts (12/09/26, user): on switch-in, and when it gets boosted (Harsh Sun / Grass Domain starts while it's out)
+		onStart(pokemon) {
+			this.effectState.boosted = chlorophyllBoosted(this, pokemon);
+			this.add('-activate', pokemon, 'ability: Chlorophyll');
+		},
+		onWeatherChange(pokemon) {
+			const boosted = chlorophyllBoosted(this, pokemon);
+			if (boosted && !this.effectState.boosted) this.add('-activate', pokemon, 'ability: Chlorophyll');
+			this.effectState.boosted = boosted;
+		},
 		onModifySpe(spe, pokemon) {
 			// Grass Domain isn't implemented yet: this is its hook (12/05/26). Once it exists as a
 			// field condition with the id 'grassdomain', this starts working with no further changes.
-			const grassDomain = !!this.field.pseudoWeather['grassdomain'];
-			if (['sunnyday', 'desolateland'].includes(pokemon.effectiveWeather()) || grassDomain) {
-				return this.chainModify(1.5);
-			}
+			if (chlorophyllBoosted(this, pokemon)) return this.chainModify(1.5);
 			return this.chainModify(1.1);
 		},
 	},
@@ -80,6 +94,10 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 			"75% Boost at 100% HP, 0% Boost at 50% HP, and a -75% Debuff at 1%.",
 		shortDesc: "Attacking Stats are boosted by a percentage, based on the Pokémon's Current HP. " +
 			"75% Boost at 100% HP, 0% Boost at 50% HP, and a -75% Debuff at 1%.",
+		// Full Modifier: reads out on switch-in (it's always on, so a readout on every Attack would be noise)
+		onStart(pokemon) {
+			this.add('-activate', pokemon, 'ability: Burning Soul');
+		},
 		onModifyAtkPriority: 5,
 		onModifyAtk(atk, pokemon) {
 			return this.chainModify(burningSoulMult(pokemon.hp, pokemon.maxhp));
@@ -134,6 +152,7 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		onBasePower(basePower, attacker, defender, move) {
 			if (move.flags['cannon']) {
 				this.debug('Heavy Cannon boost');
+				this.add('-activate', attacker, 'ability: Heavy Cannon');
 				return this.chainModify(1.25);
 			}
 		},
@@ -200,12 +219,14 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		onSourceModifyAtk(atk, attacker, defender, move) {
 			if (['Ice', 'Fire', 'Electric'].includes(move.type)) {
 				this.debug('Thick Fat weaken');
+				this.add('-activate', defender, 'ability: Thick Fat');
 				return this.chainModify(0.5);
 			}
 		},
 		onSourceModifySpA(atk, attacker, defender, move) {
 			if (['Ice', 'Fire', 'Electric'].includes(move.type)) {
 				this.debug('Thick Fat weaken');
+				this.add('-activate', defender, 'ability: Thick Fat');
 				return this.chainModify(0.5);
 			}
 		},
