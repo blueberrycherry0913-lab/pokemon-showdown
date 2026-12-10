@@ -16,7 +16,7 @@ export const AbilityInfo: { [id: string]: Info } = {
 	},
 	analytic: {
 		origin: "Buffed",
-		changes: "Now only requires moving after the Target, not moving last.",
+		changes: "Only requires moving after the Target, not moving last.",
 	},
 	aromaveil: {
 		origin: "Buffed",
@@ -24,14 +24,14 @@ export const AbilityInfo: { [id: string]: Info } = {
 	},
 	battlearmor: {
 		origin: "Buffed",
-		changes: "Added halving damage from Slicing Attacks.",
+		changes: "Halves damage from Slicing Attacks.",
 	},
 	belowzero: {
 		origin: "New",
 	},
 	burningbody: {
 		origin: "Buffed",
-		changes: "Increased Chance 30% --> 33%. Now works on Offense and Defense instead of just Defense.",
+		changes: "Increased chance 30% --> 33%. Works on Offense and Defense instead of just Defense.",
 		renamedFrom: "Flame Body",
 	},
 	burningsoul: {
@@ -44,11 +44,11 @@ export const AbilityInfo: { [id: string]: Info } = {
 	},
 	compoundeyes: {
 		origin: "Buffed",
-		changes: "Immune to Accuracy Drop.",
+		changes: "Immune to Accuracy Drops.",
 	},
 	densecoat: {
 		origin: "Nerfed",
-		changes: "Added weakness to Fire-type attacks.",
+		changes: "Fire-type Attacks deal double damage.",
 		renamedFrom: "Fur Coat",
 	},
 	dustcloud: {
@@ -66,6 +66,11 @@ export const AbilityInfo: { [id: string]: Info } = {
 	honorbound: {
 		origin: "New",
 		hardData: "If a Status or Conditional move was clicked before a Pokemon with this ability entered the field, that move will fail.",
+	},
+	illuminate: {
+		origin: "Reworked",
+		hardData: "Holder ignores the Power Reduction.",
+		changes: "Removed immunity to Evasion Boosts and Accuracy Drops.",
 	},
 	immunity: {
 		origin: "Buffed",
@@ -85,24 +90,28 @@ export const AbilityInfo: { [id: string]: Info } = {
 	},
 	merciless: {
 		origin: "Buffed",
-		changes: "Applies to all Statuses, and provided immunity to Charm.",
+		changes: "Applies to all Statuses instead of just Poisoned, and provides immunity to Charm.",
 	},
 	mirrorarmor: {
 		origin: "Reworked",
 		hardData: "If the damage dealt to the User would result in the attacker taking less than 10% damage, switch to doing just a flat 10% of their health.",
-		changes: "No longer bounces back Stat Drops. Now reflects Special damage.",
+		changes: "Removed Stat Drop reflection. Reflects Special damage.",
+	},
+	mudsport: {
+		origin: "New",
+		hardData: "Holder ignores the Power Reduction.",
 	},
 	noguard: {
 		origin: "Unchanged",
 	},
 	plush: {
 		origin: "Buffed",
-		changes: "Move type changed from Contact to Physical.",
+		changes: "Attack Category changed from Contact to Physical.",
 		renamedFrom: "Fluffy",
 	},
 	poisonousbody: {
 		origin: "Buffed",
-		changes: "Increased Chance 30% --> 33%. Now works on Offense and Defense instead of just Defense.",
+		changes: "Increased chance 30% --> 33%. Works on Offense and Defense instead of just Defense.",
 		renamedFrom: "Poison Point",
 	},
 	polluted: {
@@ -123,7 +132,7 @@ export const AbilityInfo: { [id: string]: Info } = {
 	roughskin: {
 		origin: "Reworked",
 		hardData: "If the damage dealt to the User would result in the attacker taking less than 10% damage, switch to doing just a flat 10% of their health.",
-		changes: "No longer deals a flat amount of damage",
+		changes: "Removed flat 1/16th damage. Reflects a percentage of damage dealt.",
 	},
 	runaway: {
 		origin: "Buffed",
@@ -131,7 +140,7 @@ export const AbilityInfo: { [id: string]: Info } = {
 	},
 	shellarmor: {
 		origin: "Buffed",
-		changes: "Added halving damage from Slicing Attacks.",
+		changes: "Halves damage from Slicing Attacks.",
 	},
 	shielddust: {
 		origin: "Buffed",
@@ -163,7 +172,7 @@ export const AbilityInfo: { [id: string]: Info } = {
 	},
 	venomousinjector: {
 		origin: "Buffed",
-		changes: "Increased chance 30% --> 50%",
+		changes: "Increased chance 30% --> 50%.",
 		renamedFrom: "Poison Touch",
 	},
 };

@@ -632,4 +632,34 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		},
 		flags: { breakable: 1 },
 	},
+	illuminate: {
+		// Reworked (design sheet row 22, 12/10/26). Description reworded by the user to say what it actually does (12/10/26);
+		// no separate short description yet, so the full one is used.
+		num: 35,
+		name: "Illuminate",
+		desc: "Boosts Accuracy of Moves by 20% for this Pokémon and Allies; and reduces the Power of all Dark and Ghost-type Attacks by 25% " +
+			"while Active.",
+		shortDesc: "Boosts Accuracy of Moves by 20% for this Pokémon and Allies; and reduces the Power of all Dark and Ghost-type " +
+			"Attacks by 25% while Active.",
+		popupCategory: 'Damage Reduction',
+		// The light makes foes easier to hit: the holder's and its allies' moves into the holder's foes are x1.2 accurate
+		// (user, 12/10/26: kept below Compound Eyes' x1.25). Always on, so no readout.
+		onAnyModifyAccuracyPriority: -1,
+		onAnyModifyAccuracy(accuracy, target, source) {
+			const holder = this.effectState.target;
+			if (typeof accuracy !== 'number' || !target || !source) return;
+			if (!source.isAlly(holder) || target.isAlly(holder)) return;
+			return this.chainModify(1.2);
+		},
+		// every Dark / Ghost Attack on the field, ally or foe, except the holder's own (Extra Data)
+		onAnyBasePowerPriority: 20,
+		onAnyBasePower(basePower, attacker, defender, move) {
+			if (attacker === this.effectState.target || !['Dark', 'Ghost'].includes(move.type)) return;
+			if (move.category === 'Status') return;
+			this.add('-activate', this.effectState.target, 'ability: Illuminate');
+			return this.chainModify(0.75);
+		},
+		flags: { breakable: 1 },
+		rating: 2,
+	},
 };
