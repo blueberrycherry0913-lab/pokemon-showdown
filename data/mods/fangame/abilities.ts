@@ -18,6 +18,61 @@ function chlorophyllBoosted(battle: Battle, pokemon: Pokemon) {
 	return ['sunnyday', 'desolateland'].includes(pokemon.effectiveWeather()) || !!battle.field.pseudoWeather['grassdomain'];
 }
 
+/**
+ * "Contact Status" / "Offensive Status" families (design sheet): a `chance`% roll to inflict `status`.
+ * defense: when a Contact Attack hits the holder, the attacker; offense: when the holder lands a Contact Attack, the
+ * target (Shield Dust / Covert Cloak block that half, like Poison Touch). `offenseExtra` adds more of the holder's own
+ * attacks that count on offense (e.g. Polluted's STAB attacks).
+ */
+function contactStatus(
+	status: string, chance: number, defense: boolean, offense: boolean,
+	offenseExtra?: (move: ActiveMove, holder: Pokemon) => boolean
+) {
+	const contact = (battle: Battle, move: ActiveMove, attacker: Pokemon, defender: Pokemon) =>
+		battle.checkMoveMakesContact(move, attacker, defender);
+	const handlers: Partial<import('../../../sim/dex-abilities').AbilityData> = {};
+	if (defense) {
+		handlers.onDamagingHit = function (damage, target, source, move) {
+			if (contact(this, move, source, target) && this.randomChance(chance, 100)) source.trySetStatus(status, target);
+		};
+	}
+	if (offense) {
+		handlers.onSourceDamagingHit = function (damage, target, source, move) {
+			if (target.hasAbility('shielddust') || target.hasItem('covertcloak')) return;
+			const counts = contact(this, move, source, target) || !!offenseExtra?.(move, source);
+			if (counts && this.randomChance(chance, 100)) target.trySetStatus(status, source);
+		};
+	}
+	return handlers;
+}
+
+/**
+ * "Cost Damage Reduction" family (design sheet): halves damage from Physical Attacks, doubles damage from `weakType`
+ * Attacks. Both halves apply to a Physical attack of that type (x1), and it still reads out: it did activate.
+ */
+function costDamageReduction(name: string, weakType: string) {
+	return function (this: Battle, damage: number, source: Pokemon, target: Pokemon, move: ActiveMove) {
+		if (move.category !== 'Physical' && move.type !== weakType) return;
+		this.add('-activate', target, 'ability: ' + name);
+		return this.chainModify((move.category === 'Physical' ? 0.5 : 1) * (move.type === weakType ? 2 : 1));
+	};
+}
+
+/**
+ * Recoil abilities (Rough Skin, Mirror Armor): the attacker takes 25% of the damage it dealt, or a flat 10% of its own
+ * max HP if that is greater.
+ */
+function recoilDamage(battle: Battle, damage: number, attacker: Pokemon, holder: Pokemon) {
+	battle.damage(Math.max(damage / 4, attacker.baseMaxhp / 10), attacker, holder);
+}
+
+/** Volatile Status Conditions that count as "Statused" for Merciless (on top of every non-volatile status) */
+const MERCILESS_VOLATILES = [
+	'confusion', 'attract', 'charm', 'curse', 'nightmare', 'leechseed', 'taunt', 'torment', 'encore', 'disable',
+	'healblock', 'embargo', 'yawn', 'partiallytrapped', 'saltcure', 'syrupbomb', 'octolock', 'throatchop',
+	'perishsong', 'flinch', 'staggered',
+];
+
 export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTable = {
 	// Stench, renamed and reworked: no longer needs to attack
 	rancidstench: {
@@ -259,10 +314,12 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		inherit: true,
 		popupCategory: 'Weather Setting',
 	},
-	poisontouch: {
-		inherit: true,
-		popupCategory: 'Status Infliction',
-	},
+	// Renamed (design sheet, 12/09/26): Poison Touch is now Venomous Injector, Poison Point Poisonous Body, Fur Coat Dense Coat,
+	// Fluffy Plush. The old abilities are retired; every species that had them uses the new name (pokedex.ts).
+	poisontouch: { inherit: true, isNonstandard: 'Past' },
+	poisonpoint: { inherit: true, isNonstandard: 'Past' },
+	furcoat: { inherit: true, isNonstandard: 'Past' },
+	fluffy: { inherit: true, isNonstandard: 'Past' },
 	// Design sheet rows 1-9 (12/08/26). Readouts: each ability just prints its short description.
 	vaporize: {
 		num: 10008,
@@ -303,47 +360,30 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		isNonstandard: 'Past',
 	},
 	burningbody: {
-		// Flame Body, renamed. Works on offense and defense (Poison Touch's offensive half is copied for the offense)
+		// Flame Body, renamed. Works on offense and defense
 		num: 10010,
 		name: "Burning Body",
 		desc: "Contact has a 33% chance to Burn the Attacker or Target.",
 		shortDesc: "Contact has a 33% chance to Burn the Attacker or Target.",
 		popupCategory: 'Status Infliction',
-		onDamagingHit(damage, target, source, move) {
-			if (this.checkMoveMakesContact(move, source, target) && this.randomChance(33, 100)) {
-				source.trySetStatus('brn', target);
-			}
-		},
-		onSourceDamagingHit(damage, target, source, move) {
-			// Shield Dust / Covert Cloak block the added effect, like Poison Touch
-			if (target.hasAbility('shielddust') || target.hasItem('covertcloak')) return;
-			if (this.checkMoveMakesContact(move, target, source) && this.randomChance(33, 100)) {
-				target.trySetStatus('brn', source);
-			}
-		},
+		...contactStatus('brn', 33, true, true),
 		flags: {},
 		rating: 2,
 	},
+
 	liquified: {
 		num: 10011,
 		name: "Liquified",
-		desc: "Halves damage from Physical Moves, but Water-type Attacks deal double damage.",
-		shortDesc: "Halves damage from Physical Moves, but Water-type Attacks deal double damage.",
+		desc: "Halves damage from Physical Attacks, but Water-type Attacks deal double damage.",
+		shortDesc: "Halves damage from Physical Attacks, but Water-type Attacks deal double damage.",
 		popupCategory: 'Damage Reduction',
 		// "Type Reduction" tag: shown in the Pokedex's ability-adjusted type chart (the Physical half isn't a type)
 		typeMatchup: { Water: 2 },
-		onSourceModifyDamage(damage, source, target, move) {
-			// both halves apply to a Physical Water move (they net out to x1, but it still reads out: it did activate)
-			let mod = 1;
-			if (move.category === 'Physical') mod *= 0.5;
-			if (move.type === 'Water') mod *= 2;
-			if (move.category !== 'Physical' && move.type !== 'Water') return;
-			this.add('-activate', target, 'ability: Liquified');
-			return this.chainModify(mod);
-		},
+		onSourceModifyDamage: costDamageReduction('Liquified', 'Water'),
 		flags: { breakable: 1 },
 		rating: 2,
 	},
+
 	extremepotency: {
 		num: 10012,
 		name: "Extreme Potency",
@@ -438,5 +478,158 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		isNonstandard: 'Unobtainable',
 		flags: {},
 		rating: 0,
+	},
+	// Design sheet rows 10-21 (12/09/26)
+	densecoat: {
+		// Fur Coat, renamed
+		num: 10021,
+		name: "Dense Coat",
+		desc: "Halves damage from Physical Attacks, but Fire-type attacks deal double damage.",
+		shortDesc: "Halves damage from Physical Attacks, but Fire-type attacks deal double damage.",
+		popupCategory: 'Damage Reduction',
+		typeMatchup: { Fire: 2 },
+		onSourceModifyDamage: costDamageReduction('Dense Coat', 'Fire'),
+		flags: { breakable: 1 },
+		rating: 3,
+	},
+	plush: {
+		// Fluffy, renamed: Physical instead of Contact
+		num: 10022,
+		name: "Plush",
+		desc: "Halves damage from Physical Attacks, but Fire-type attacks deal double damage.",
+		shortDesc: "Halves damage from Physical Attacks, but Fire-type attacks deal double damage.",
+		popupCategory: 'Damage Reduction',
+		typeMatchup: { Fire: 2 },
+		onSourceModifyDamage: costDamageReduction('Plush', 'Fire'),
+		flags: { breakable: 1 },
+		rating: 3,
+	},
+	elastic: {
+		num: 10023,
+		name: "Elastic",
+		desc: "Halves damage from Physical Attacks, but Ice-type attacks deal double damage.",
+		shortDesc: "Halves damage from Physical Attacks, but Ice-type attacks deal double damage.",
+		popupCategory: 'Damage Reduction',
+		typeMatchup: { Ice: 2 },
+		onSourceModifyDamage: costDamageReduction('Elastic', 'Ice'),
+		flags: { breakable: 1 },
+		rating: 3,
+	},
+	mirrorarmor: {
+		// Reworked: no longer bounces stat drops
+		num: 240,
+		name: "Mirror Armor",
+		desc: "When damaged by a Special Attack, the Attacker takes 25% of the damage dealt or a flat 10% of their HP, " +
+			"whichever is greater.",
+		shortDesc: "When damaged by a Special Attack, the Attacker takes 25% of the damage dealt.",
+		onDamagingHitOrder: 1,
+		onDamagingHit(damage, target, source, move) {
+			if (move.category === 'Special' && source !== target && source.hp) recoilDamage(this, damage, source, target);
+		},
+		flags: { breakable: 1 },
+		rating: 2.5,
+	},
+	roughskin: {
+		inherit: true,
+		desc: "When damaged by a Contact Attack, the Attacker takes 25% of the damage dealt or a flat 10% of their HP, " +
+			"whichever is greater.",
+		shortDesc: "When damaged by a Contact Attack, the Attacker takes 25% of the damage dealt.",
+		onDamagingHit(damage, target, source, move) {
+			if (this.checkMoveMakesContact(move, source, target, true)) recoilDamage(this, damage, source, target);
+		},
+	},
+	analytic: {
+		inherit: true,
+		desc: "When moving after the Target, boost the Power of the Attack by 30%.",
+		shortDesc: "When moving after the Target, boost the Power of the Attack by 30%.",
+		popupCategory: 'Power Booster',
+		// only the target has to have moved already (canon: everyone)
+		onBasePower(basePower, attacker, defender, move) {
+			if (!defender || defender === attacker || this.queue.willMove(defender)) return;
+			this.debug('Analytic boost');
+			this.add('-activate', attacker, 'ability: Analytic');
+			return this.chainModify([5325, 4096]);
+		},
+	},
+	poisonousbody: {
+		// Poison Point, renamed. Works on offense and defense
+		num: 10024,
+		name: "Poisonous Body",
+		desc: "Contact has a 33% chance to Poison the Attacker or Target.",
+		shortDesc: "Contact has a 33% chance to Poison the Attacker or Target.",
+		popupCategory: 'Status Infliction',
+		...contactStatus('psn', 33, true, true),
+		flags: {},
+		rating: 2,
+	},
+	venomousinjector: {
+		// Poison Touch, renamed
+		num: 10025,
+		name: "Venomous Injector",
+		desc: "Contact Attacks from this Pokémon have a 50% chance to Poison.",
+		shortDesc: "Contact Attacks from this Pokémon have a 50% chance to Poison.",
+		popupCategory: 'Status Infliction',
+		...contactStatus('psn', 50, false, true),
+		flags: {},
+		rating: 2.5,
+	},
+	redhot: {
+		num: 10026,
+		name: "Red Hot",
+		desc: "Contact Attacks from this Pokémon have a 50% chance to Burn.",
+		shortDesc: "Contact Attacks from this Pokémon have a 50% chance to Burn.",
+		popupCategory: 'Status Infliction',
+		...contactStatus('brn', 50, false, true),
+		flags: {},
+		rating: 2.5,
+	},
+	polluted: {
+		num: 10027,
+		name: "Polluted",
+		desc: "Same-type Attacks and Contact have a 33% chance to Poison the Attacker or Target.",
+		shortDesc: "Same-type Attacks and Contact have a 33% chance to Poison the Attacker or Target.",
+		popupCategory: 'Status Infliction',
+		// Poisonous Body, plus the holder's own STAB attacks (any kind, contact or not) can poison (user, 12/09/26)
+		...contactStatus('psn', 33, true, true, (move, holder) => holder.hasType(move.type)),
+		flags: {},
+		rating: 2.5,
+	},
+	merciless: {
+		inherit: true,
+		desc: "Attacks into a Statused Target will always result in a Critical Hit. Immune to Charm.",
+		shortDesc: "Attacks into a Statused Target will always result in a Critical Hit. Immune to Charm.",
+		// ANY kind of status (user, 12/09/26): a non-volatile one, or a volatile Status Condition (MERCILESS_VOLATILES)
+		onModifyCritRatio(critRatio, source, target) {
+			if (!target?.status && !MERCILESS_VOLATILES.some(id => target?.volatiles[id])) return;
+			this.add('-activate', source, 'ability: Merciless');
+			return 5;
+		},
+		onTryAddVolatile(status, target, source, effect) {
+			if (status.id !== 'charm') return;
+			if (effect?.effectType === 'Move') this.add('-immune', target, '[from] ability: Merciless');
+			return null;
+		},
+		flags: { breakable: 1 },
+	},
+	compoundeyes: {
+		inherit: true,
+		desc: "Accuracy of Moves increased by 25% and immune to Accuracy Drops.",
+		shortDesc: "Accuracy of Moves increased by 25% and immune to Accuracy Drops.",
+		popupCategory: 'Immunities',
+		onSourceModifyAccuracy(accuracy) {
+			if (typeof accuracy !== 'number') return;
+			return this.chainModify(1.25);
+		},
+		// Keen Eye's accuracy-drop immunity
+		onTryBoost(boost, target, source, effect) {
+			if (source && target === source) return;
+			if (boost.accuracy && boost.accuracy < 0) {
+				delete boost.accuracy;
+				if (!(effect as ActiveMove).secondaries) {
+					this.add('-fail', target, 'unboost', 'accuracy', '[from] ability: Compound Eyes', `[of] ${target}`);
+				}
+			}
+		},
+		flags: { breakable: 1 },
 	},
 };

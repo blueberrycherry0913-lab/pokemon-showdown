@@ -51,6 +51,11 @@ export class Ability extends BasicEffect implements Readonly<BasicEffect> {
 	 * untagged abilities count as "Other".
 	 */
 	declare readonly popupCategory?: string;
+	/** Fan game: design-sheet info for the Pokedex's ability page (data/mods/fangame/ability-info.ts) */
+	declare readonly origin?: string;
+	declare readonly hardData?: string;
+	declare readonly changes?: string;
+	declare readonly renamedFrom?: string;
 
 	constructor(data: AnyObject) {
 		super(data);

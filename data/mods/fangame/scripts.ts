@@ -25,6 +25,7 @@ import { Scripts as ChampionsScripts } from '../champions/scripts';
 import { Scripts as PokebilitiesScripts } from '../pokebilities/scripts';
 import { Abilities as PokebilitiesAbilities } from '../pokebilities/abilities';
 import { Moves as PokebilitiesMoves } from '../pokebilities/moves';
+import { AbilityInfo } from './ability-info';
 
 const INNATE_FORME_SOURCES: { [id: string]: string } = {
 	'ability:disguise': 'disguise',
@@ -141,6 +142,10 @@ export const Scripts: ModdedBattleScriptsData = {
 			Object.assign(this.modData('Abilities', id), withoutInherit(PokebilitiesAbilities[id as IDEntry]));
 		}
 		this.modData('Abilities', 'neutralizinggas').onSwitchIn = neutralizingGasSwitchIn;
+		// Pokedex ability pages (12/09/26): Origin / Hard Data / Changes from the design sheet (ability-info.ts, generated)
+		for (const id in AbilityInfo) {
+			if (this.data.Abilities[id]) Object.assign(this.modData('Abilities', id), AbilityInfo[id]);
+		}
 		// Rock and Ground are being merged into Earth (12/05/26): neutralize every matchup they take part in.
 		// Only the type keys are zeroed; weather/status immunities (sandstorm etc.) stay as they were.
 		for (const id of Object.keys(this.data.TypeChart)) {
