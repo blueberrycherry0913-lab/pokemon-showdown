@@ -185,8 +185,7 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		popupCategory: 'Full Modifier',
 		num: 10003,
 		name: "Burning Soul",
-		desc: "Attacking Stats are boosted by a percentage, based on the Pokémon's Current HP. " +
-			"75% Boost at 100% HP, 0% Boost at 50% HP, and a -75% Debuff at 1%.",
+		desc: "Offensive Stats are boosted by a percentage, based on the Pokémon's Current HP.",
 		// Always on, so no readout (user, 12/09/26)
 		onModifyAtkPriority: 5,
 		onModifyAtk(atk, pokemon) {

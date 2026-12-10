@@ -39,7 +39,7 @@ export const AbilityInfo: { [id: string]: Info } = {
 	},
 	burningsoul: {
 		origin: "New",
-		hardData: "Ability functions as a full gradiant, so it should not jump from a 75% boost to a 0% boost.",
+		hardData: "Functions as a full gradient, but here are some key points: 75% Boost at 100% HP, 0% Boost at 50% HP, and a -75% Debuff at 1%.",
 	},
 	chlorophyll: {
 		origin: "Nerfed",
