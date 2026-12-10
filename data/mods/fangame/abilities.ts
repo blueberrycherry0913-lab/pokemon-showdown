@@ -69,10 +69,9 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		inherit: true,
 		desc: "Speed boosted by 10%; increases to 50% in Harsh Sun or Grass Domain.",
 		shortDesc: "Speed boosted by 10%; increases to 50% in Harsh Sun or Grass Domain.",
-		// Readouts (12/09/26, user): on switch-in, and when it gets boosted (Harsh Sun / Grass Domain starts while it's out)
+		// Readout only when it gets boosted (Harsh Sun starts while it's out); the always-on 10% stays silent (user, 12/09/26)
 		onStart(pokemon) {
 			this.effectState.boosted = chlorophyllBoosted(this, pokemon);
-			this.add('-activate', pokemon, 'ability: Chlorophyll');
 		},
 		onWeatherChange(pokemon) {
 			const boosted = chlorophyllBoosted(this, pokemon);
@@ -94,10 +93,7 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 			"75% Boost at 100% HP, 0% Boost at 50% HP, and a -75% Debuff at 1%.",
 		shortDesc: "Attacking Stats are boosted by a percentage, based on the Pokémon's Current HP. " +
 			"75% Boost at 100% HP, 0% Boost at 50% HP, and a -75% Debuff at 1%.",
-		// Full Modifier: reads out on switch-in (it's always on, so a readout on every Attack would be noise)
-		onStart(pokemon) {
-			this.add('-activate', pokemon, 'ability: Burning Soul');
-		},
+		// Always on, so no readout (user, 12/09/26)
 		onModifyAtkPriority: 5,
 		onModifyAtk(atk, pokemon) {
 			return this.chainModify(burningSoulMult(pokemon.hp, pokemon.maxhp));
@@ -236,9 +232,24 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		inherit: true,
 		popupCategory: 'Move Modifier',
 	},
+	// Always-on abilities don't announce themselves on switch-in (user, 12/09/26: battle isn't where abilities are
+	// learned). Their effects are unchanged; only the canon switch-in message is dropped.
 	moldbreaker: {
 		inherit: true,
 		popupCategory: 'Full Modifier',
+		onStart() {},
+	},
+	teravolt: {
+		inherit: true,
+		onStart() {},
+	},
+	turboblaze: {
+		inherit: true,
+		onStart() {},
+	},
+	pressure: {
+		inherit: true,
+		onStart() {},
 	},
 	intimidate: {
 		inherit: true,
