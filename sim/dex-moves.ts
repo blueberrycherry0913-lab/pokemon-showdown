@@ -34,6 +34,7 @@ interface MoveFlags {
 	conditional?: 1; // Fan game: "Conditional" move (only Sucker Punch for now); Honorbound blocks it.
 	grounded?: 1; // Fan game: "Grounded" move; it can't hit an Airborne target (no move carries it yet).
 	cannon?: 1; // Fan game: cannon move; Heavy Cannon and Pressurized Barrel use it.
+	piercing?: 1; // Fan game: piercing move; Skewer uses it (with contact).
 	projectile?: 1; // Fan game: projectile move; Intercepting Vines blocks it if not super effective.
 	cantusetwice?: 1; // The user cannot select this move after a previous successful use.
 	charge?: 1; // The user is unable to make a move between turns.

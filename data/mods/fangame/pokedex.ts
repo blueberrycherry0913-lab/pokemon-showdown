@@ -1,5 +1,5 @@
 /** Fan Game species changes (12/05/26): Stench is now Rancid Stench, Flame Body is now Burning Body, and the other
- * design-sheet renames (Dense Coat, Plush, Poisonous Body, Venomous Injector). Ability slots only. */
+ * design-sheet renames (Dense Coat, Plush, Poisonous Body, Venomous Injector, Keen Eyes). Ability slots only. */
 const CHARIZARD_ABILITIES = { 0: "Burning Soul", 1: "Honorbound", 2: "No Guard", 3: "Airborne" };
 const BLASTOISE_ABILITIES = { 0: "Pressurized Barrel", 1: "Shell Armor", 2: "Immunity", 3: "Heavy Cannon" };
 const VENUSAUR_ABILITIES = {
@@ -25,8 +25,8 @@ export const Pokedex: import('../../../sim/dex-species').ModdedSpeciesDataTable 
 	muk: { inherit: true, abilities: { 0: "Rancid Stench", 1: "Sticky Hold", H: "Venomous Injector" } },
 	koffing: { inherit: true, abilities: { 0: "Levitate", 1: "Neutralizing Gas", H: "Rancid Stench" } },
 	weezing: { inherit: true, abilities: { 0: "Levitate", 1: "Neutralizing Gas", H: "Rancid Stench" } },
-	stunky: { inherit: true, abilities: { 0: "Rancid Stench", 1: "Aftermath", H: "Keen Eye" } },
-	skuntank: { inherit: true, abilities: { 0: "Rancid Stench", 1: "Aftermath", H: "Keen Eye" } },
+	stunky: { inherit: true, abilities: { 0: "Rancid Stench", 1: "Aftermath", H: "Keen Eyes" } },
+	skuntank: { inherit: true, abilities: { 0: "Rancid Stench", 1: "Aftermath", H: "Keen Eyes" } },
 	trubbish: { inherit: true, abilities: { 0: "Rancid Stench", 1: "Sticky Hold", H: "Aftermath" } },
 	garbodor: { inherit: true, abilities: { 0: "Rancid Stench", 1: "Weak Armor", H: "Aftermath" } },
 	garbodorgmax: { inherit: true, abilities: { 0: "Rancid Stench", 1: "Weak Armor", H: "Aftermath" } },
@@ -67,6 +67,49 @@ export const Pokedex: import('../../../sim/dex-species').ModdedSpeciesDataTable 
 	greavard: { inherit: true, abilities: { 0: "Pickup", H: "Plush" } },
 	houndstone: { inherit: true, abilities: { 0: "Sand Rush", H: "Plush" } },
 	clodsire: { inherit: true, abilities: { 0: "Poisonous Body", 1: "Water Absorb", H: "Unaware" } },
+	// Keen Eye -> Keen Eyes (design sheet, 12/10/26); every species that had it
+	pidgey: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Tangled Feet", H: "Big Pecks" } },
+	pidgeotto: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Tangled Feet", H: "Big Pecks" } },
+	spearow: { inherit: true, abilities: { 0: "Keen Eyes", H: "Sniper" } },
+	fearow: { inherit: true, abilities: { 0: "Keen Eyes", H: "Sniper" } },
+	farfetchd: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Inner Focus", H: "Defiant" } },
+	hitmonchan: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Iron Fist", H: "Inner Focus" } },
+	sentret: { inherit: true, abilities: { 0: "Run Away", 1: "Keen Eyes", H: "Frisk" } },
+	furret: { inherit: true, abilities: { 0: "Run Away", 1: "Keen Eyes", H: "Frisk" } },
+	hoothoot: { inherit: true, abilities: { 0: "Insomnia", 1: "Keen Eyes", H: "Tinted Lens" } },
+	noctowl: { inherit: true, abilities: { 0: "Insomnia", 1: "Keen Eyes", H: "Tinted Lens" } },
+	sneasel: { inherit: true, abilities: { 0: "Inner Focus", 1: "Keen Eyes", H: "Pickpocket" } },
+	sneaselhisui: { inherit: true, abilities: { 0: "Inner Focus", 1: "Keen Eyes", H: "Pickpocket" } },
+	skarmory: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Sturdy", H: "Weak Armor" } },
+	wingull: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Hydration", H: "Rain Dish" } },
+	pelipper: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Drizzle", H: "Rain Dish" } },
+	sableye: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Stall", H: "Prankster" } },
+	starly: { inherit: true, abilities: { 0: "Keen Eyes", H: "Reckless" } },
+	glameow: { inherit: true, abilities: { 0: "Limber", 1: "Own Tempo", H: "Keen Eyes" } },
+	chatot: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Tangled Feet", H: "Big Pecks" } },
+	skorupi: { inherit: true, abilities: { 0: "Battle Armor", 1: "Sniper", H: "Keen Eyes" } },
+	drapion: { inherit: true, abilities: { 0: "Battle Armor", 1: "Sniper", H: "Keen Eyes" } },
+	patrat: { inherit: true, abilities: { 0: "Run Away", 1: "Keen Eyes", H: "Analytic" } },
+	watchog: { inherit: true, abilities: { 0: "Illuminate", 1: "Keen Eyes", H: "Analytic" } },
+	ducklett: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Big Pecks", H: "Hydration" } },
+	swanna: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Big Pecks", H: "Hydration" } },
+	rufflet: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Sheer Force", H: "Hustle" } },
+	braviary: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Sheer Force", H: "Defiant" } },
+	braviaryhisui: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Sheer Force", H: "Tinted Lens" } },
+	espurr: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Infiltrator", H: "Own Tempo" } },
+	meowstic: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Infiltrator", H: "Prankster" } },
+	meowsticf: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Infiltrator", H: "Competitive" } },
+	pikipek: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Skill Link", H: "Pickup" } },
+	trumbeak: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Skill Link", H: "Pickup" } },
+	toucannon: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Skill Link", H: "Sheer Force" } },
+	rockruff: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Vital Spirit", H: "Steadfast", S: "Own Tempo" } },
+	lycanroc: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Sand Rush", H: "Steadfast" } },
+	lycanrocmidnight: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Vital Spirit", H: "No Guard" } },
+	rookidee: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Unnerve", H: "Big Pecks" } },
+	corvisquire: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Unnerve", H: "Big Pecks" } },
+	bombirdier: { inherit: true, abilities: { 0: "Big Pecks", 1: "Keen Eyes", H: "Rocky Payload" } },
+	cupra: { inherit: true, abilities: { 0: "Shield Dust", 1: "Keen Eyes", H: "Magic Guard" } },
+	cawdet: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Volt Absorb", H: "Big Pecks" } },
 	// Flame Body is now Burning Body (design sheet note, 12/09/26): every species that had it
 	ponyta: { inherit: true, abilities: { 0: "Run Away", 1: "Flash Fire", H: "Burning Body" } },
 	rapidash: { inherit: true, abilities: { 0: "Run Away", 1: "Flash Fire", H: "Burning Body" } },
@@ -94,7 +137,7 @@ export const Pokedex: import('../../../sim/dex-species').ModdedSpeciesDataTable 
 	// Venusaur (Reborn row) and Mega Venusaur (the sheet's Mega Y): stats and abilities, from the design sheet's Pokemon tab
 	venusaur: {
 		inherit: true,
-		baseStats: { hp: 125, atk: 75, def: 75, spa: 110, spd: 100, spe: 65 },
+		baseStats: { hp: 125, atk: 110, def: 75, spa: 75, spd: 100, spe: 65 },
 		abilities: VENUSAUR_ABILITIES,
 	},
 	venusaurmega: {
@@ -113,9 +156,28 @@ export const Pokedex: import('../../../sim/dex-species').ModdedSpeciesDataTable 
 	charizardmegay: { inherit: true, baseStats: { hp: 90, atk: 90, def: 85, spa: 150, spd: 95, spe: 115 } },
 	blastoise: {
 		inherit: true,
+		types: ["Water", "Steel"],
 		baseStats: { hp: 110, atk: 75, def: 125, spa: 105, spd: 80, spe: 55 },
 		abilities: BLASTOISE_ABILITIES,
 	},
 	// the sheet's "Blastoise-Mega Y" (Reborn) is the existing Mega Blastoise
 	blastoisemega: { inherit: true, baseStats: { hp: 100, atk: 75, def: 120, spa: 150, spd: 115, spe: 65 } },
+	// Final stages through Pidgeot, from the design sheet's Reborn rows (12/10/26). Mind = Psychic, Air = Flying.
+	butterfree: {
+		inherit: true,
+		types: ["Bug", "Psychic"],
+		baseStats: { hp: 65, atk: 50, def: 65, spa: 90, spd: 95, spe: 85 },
+		abilities: { 0: "Run Away", 1: "Shield Dust", 2: "Compound Eyes", 3: "Tinted Lens", 4: "Airborne" },
+	},
+	beedrill: {
+		inherit: true,
+		baseStats: { hp: 65, atk: 105, def: 60, spa: 50, spd: 60, spe: 110 },
+		abilities: { 0: "Unrelenting", 1: "Venomous Injector", 2: "Airborne", 3: "Merciless", 4: "Skewer" },
+	},
+	pidgeot: {
+		inherit: true,
+		types: ["Flying"],
+		baseStats: { hp: 85, atk: 70, def: 70, spa: 100, spd: 70, spe: 130 },
+		abilities: { 0: "Keen Eyes", 1: "Dust Cloud", 2: "Aerodynamics", 3: "Guided Winds" },
+	},
 };

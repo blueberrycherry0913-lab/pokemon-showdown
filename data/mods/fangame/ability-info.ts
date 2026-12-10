@@ -11,6 +11,9 @@ interface Info {
 }
 
 export const AbilityInfo: { [id: string]: Info } = {
+	aerodynamics: {
+		origin: "New",
+	},
 	airborne: {
 		origin: "New",
 	},
@@ -46,6 +49,10 @@ export const AbilityInfo: { [id: string]: Info } = {
 		origin: "Buffed",
 		changes: "Immune to Accuracy Drops.",
 	},
+	corrosion: {
+		origin: "Buffed",
+		changes: "Removed being able to Poison any Type.",
+	},
 	densecoat: {
 		origin: "Nerfed",
 		changes: "Fire-type Attacks deal double damage.",
@@ -58,6 +65,9 @@ export const AbilityInfo: { [id: string]: Info } = {
 		origin: "New",
 	},
 	extremepotency: {
+		origin: "New",
+	},
+	guidedwinds: {
 		origin: "New",
 	},
 	heavycannon: {
@@ -85,6 +95,10 @@ export const AbilityInfo: { [id: string]: Info } = {
 		changes: "Increases Accuracy by 25%",
 		renamedFrom: "Keen Eye",
 	},
+	limber: {
+		origin: "Buffed",
+		changes: "Halves damage from Recoil and Crashing.",
+	},
 	liquified: {
 		origin: "New",
 	},
@@ -95,7 +109,7 @@ export const AbilityInfo: { [id: string]: Info } = {
 	mirrorarmor: {
 		origin: "Reworked",
 		hardData: "If the damage dealt to the User would result in the attacker taking less than 10% damage, switch to doing just a flat 10% of their health.",
-		changes: "Removed Stat Drop reflection. Reflects Special damage.",
+		changes: "Removed Stat Drop reflection.",
 	},
 	mudsport: {
 		origin: "New",
@@ -132,7 +146,7 @@ export const AbilityInfo: { [id: string]: Info } = {
 	roughskin: {
 		origin: "Reworked",
 		hardData: "If the damage dealt to the User would result in the attacker taking less than 10% damage, switch to doing just a flat 10% of their health.",
-		changes: "Removed flat 1/16th damage. Reflects a percentage of damage dealt.",
+		changes: "Removed flat 1/16th damage.",
 	},
 	runaway: {
 		origin: "Buffed",

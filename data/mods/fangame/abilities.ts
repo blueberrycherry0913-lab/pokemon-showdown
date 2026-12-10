@@ -73,13 +73,57 @@ const MERCILESS_VOLATILES = [
 	'perishsong', 'flinch', 'staggered',
 ];
 
+/**
+ * Illuminate / Mud Sport (design sheet, 12/10/26). The holder's and its allies' moves into the holder's foes are x1.15
+ * accurate (always on: no readout). Every `types` Attack on the field, ally or foe, has 25% less power while the
+ * holder is in, except the holder's own (Extra Data: "Holder ignores the Power Reduction."); that reads out.
+ */
+function fieldLight(name: string, types: string[]) {
+	const handlers: Partial<import('../../../sim/dex-abilities').AbilityData> = {
+		onAnyModifyAccuracyPriority: -1,
+		onAnyModifyAccuracy(accuracy, target, source) {
+			const holder = this.effectState.target;
+			if (typeof accuracy !== 'number' || !target || !source) return;
+			if (!source.isAlly(holder) || target.isAlly(holder)) return;
+			return this.chainModify(1.15);
+		},
+		onAnyBasePowerPriority: 20,
+		onAnyBasePower(basePower, attacker, defender, move) {
+			if (attacker === this.effectState.target || !types.includes(move.type) || move.category === 'Status') return;
+			this.add('-activate', this.effectState.target, 'ability: ' + name);
+			return this.chainModify(0.75);
+		},
+	};
+	return handlers;
+}
+
+/** Compound Eyes / Keen Eyes: accuracy x1.25 (always on: no readout) and immune to accuracy drops (reads out) */
+function sharpEyes(name: string) {
+	const handlers: Partial<import('../../../sim/dex-abilities').AbilityData> = {
+		onSourceModifyAccuracyPriority: -1,
+		onSourceModifyAccuracy(accuracy) {
+			if (typeof accuracy !== 'number') return;
+			return this.chainModify(1.25);
+		},
+		onTryBoost(boost, target, source, effect) {
+			if (source && target === source) return;
+			if (boost.accuracy && boost.accuracy < 0) {
+				delete boost.accuracy;
+				if (!(effect as ActiveMove).secondaries) {
+					this.add('-fail', target, 'unboost', 'accuracy', '[from] ability: ' + name, `[of] ${target}`);
+				}
+			}
+		},
+	};
+	return handlers;
+}
+
 export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTable = {
 	// Stench, renamed and reworked: no longer needs to attack
 	rancidstench: {
 		num: 10001,
 		name: "Rancid Stench",
 		desc: "Pokémon that do not share this ability have a 25% chance to Flinch.",
-		shortDesc: "Pokémon that do not share this ability have a 25% chance to Flinch.",
 		onBeforeTurn(pokemon) {
 			for (const target of this.getAllActive()) {
 				if (target === pokemon || target.hasAbility('rancidstench')) continue;
@@ -94,7 +138,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 	aromaveil: {
 		inherit: true,
 		desc: "Protects the Pokémon and its allies from Heal Block, Move Disable, Charm, and Rancid Stench Ability.",
-		shortDesc: "Protects the Pokémon and its allies from Heal Block, Move Disable, Charm, and Rancid Stench Ability.",
 		onAllyTryAddVolatile(status, target, source, effect) {
 			const blocked = ['attract', 'charm', 'healblock'].includes(status.id) ||
 				!!this.dex.moves.get(status.id).flags['movedisable'] ||
@@ -109,8 +152,7 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 	interceptingvines: {
 		num: 10002,
 		name: "Intercepting Vines",
-		desc: "Immune to Non-Super Effective Projectile Moves.",
-		shortDesc: "Immune to Non-Super Effective Projectile Moves.",
+		desc: "Immune to Non-Super Effective Projectile Moves. Ignores Type changes.",
 		onTryHit(pokemon, target, move) {
 			if (!move.flags['projectile']) return;
 			if (this.dex.getEffectiveness(move.type, pokemon.species.types) > 0) return;
@@ -123,7 +165,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 	chlorophyll: {
 		inherit: true,
 		desc: "Speed boosted by 10%; increases to 50% in Harsh Sun or Grass Domain.",
-		shortDesc: "Speed boosted by 10%; increases to 50% in Harsh Sun or Grass Domain.",
 		// Readout only when it gets boosted (Harsh Sun starts while it's out); the always-on 10% stays silent (user, 12/09/26)
 		onStart(pokemon) {
 			this.effectState.boosted = chlorophyllBoosted(this, pokemon);
@@ -146,8 +187,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		name: "Burning Soul",
 		desc: "Attacking Stats are boosted by a percentage, based on the Pokémon's Current HP. " +
 			"75% Boost at 100% HP, 0% Boost at 50% HP, and a -75% Debuff at 1%.",
-		shortDesc: "Attacking Stats are boosted by a percentage, based on the Pokémon's Current HP. " +
-			"75% Boost at 100% HP, 0% Boost at 50% HP, and a -75% Debuff at 1%.",
 		// Always on, so no readout (user, 12/09/26)
 		onModifyAtkPriority: 5,
 		onModifyAtk(atk, pokemon) {
@@ -164,7 +203,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10004,
 		name: "Honorbound",
 		desc: "All Status and Conditional Moves will fail for all Active Pokémon.",
-		shortDesc: "All Status and Conditional Moves will fail for all Active Pokémon.",
 		// Status moves and moves tagged "Conditional" (only Sucker Punch so far)
 		onAnyBeforeMove(source, target, move) {
 			if (move.category !== 'Status' && !move.flags['conditional']) return;
@@ -180,7 +218,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10005,
 		name: "Airborne",
 		desc: "Airborne by default.",
-		shortDesc: "Airborne by default.",
 		flags: { breakable: 1 },
 		rating: 3.5,
 	},
@@ -189,7 +226,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10006,
 		name: "Pressurized Barrel",
 		desc: "Same-type Cannon Attacks act as if the Pokémon has 2.5x Speed. Ignores Speed boosts.",
-		shortDesc: "Same-type Cannon Attacks act as if the Pokémon has 2.5x Speed. Ignores Speed boosts.",
 		flags: {},
 		rating: 2,
 	},
@@ -198,7 +234,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10007,
 		name: "Heavy Cannon",
 		desc: "Increases the Power of Cannon Moves by 25%.",
-		shortDesc: "Increases the Power of Cannon Moves by 25%.",
 		onBasePowerPriority: 23,
 		onBasePower(basePower, attacker, defender, move) {
 			if (move.flags['cannon']) {
@@ -215,8 +250,7 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 	battlearmor: {
 		inherit: true,
 		popupCategory: 'Immunities',
-		desc: "Immune to Critical Hits, and halves damage from Slicing Attacks.",
-		shortDesc: "Immune to Critical Hits, and halves damage from Slicing Attacks.",
+		desc: "Immune to Critical Hits, also halves damage from Slicing Attacks.",
 		onCriticalHit(target) {
 			this.add('-activate', target, 'ability: Battle Armor');
 			return false;
@@ -232,8 +266,7 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 	shellarmor: {
 		popupCategory: 'Immunities',
 		inherit: true,
-		desc: "Immune to Critical Hits, and halves damage from Slicing Attacks.",
-		shortDesc: "Immune to Critical Hits, and halves damage from Slicing Attacks.",
+		desc: "Immune to Critical Hits, also halves damage from Slicing Attacks.",
 		onCriticalHit(target) {
 			this.add('-activate', target, 'ability: Shell Armor');
 			return false;
@@ -250,7 +283,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		popupCategory: 'Immunities',
 		inherit: true,
 		desc: "Immune to Poison-type Moves; also immune to Poison and Toxic.",
-		shortDesc: "Immune to Poison-type Moves; also immune to Poison and Toxic.",
 		// "Type Immunity" tag: shown in the Pokedex's ability-adjusted type chart
 		typeMatchup: { Poison: 0 },
 		onTryHit(target, source, move) {
@@ -264,7 +296,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		popupCategory: 'Damage Reduction',
 		inherit: true,
 		desc: "Halves damage from Fire, Ice, and Electric-type Attacks.",
-		shortDesc: "Halves damage from Fire, Ice, and Electric-type Attacks.",
 		// "Type Reduction" tag: shown in the Pokedex's ability-adjusted type chart
 		typeMatchup: { Fire: 0.5, Ice: 0.5, Electric: 0.5 },
 		onSourceModifyAtk(atk, attacker, defender, move) {
@@ -325,7 +356,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10008,
 		name: "Vaporize",
 		desc: "Immune to Water-type Moves.",
-		shortDesc: "Immune to Water-type Moves.",
 		popupCategory: 'Immunities',
 		// "Type Immunity" tag: shown in the Pokedex's ability-adjusted type chart
 		typeMatchup: { Water: 0 },
@@ -343,8 +373,7 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 	superheated: {
 		num: 10009,
 		name: "Superheated",
-		desc: "Moves and Abilities that inflict Burn will inflict Scorch. Immune to Frostbite and Freeze.",
-		shortDesc: "Burn will inflict Scorch. Immune to Frostbite and Freeze.",
+		desc: "Moves and Abilities that inflict Burn will inflict Scorch; also immune to Frostbite and Freeze.",
 		popupCategory: 'Status Infliction',
 		onSetStatus(status, target, source, effect) {
 			if (!['fsb', 'frz'].includes(status.id) || effect?.effectType === 'Item') return;
@@ -364,7 +393,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10010,
 		name: "Burning Body",
 		desc: "Contact has a 33% chance to Burn the Attacker or Target.",
-		shortDesc: "Contact has a 33% chance to Burn the Attacker or Target.",
 		popupCategory: 'Status Infliction',
 		...contactStatus('brn', 33, true, true),
 		flags: {},
@@ -375,7 +403,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10011,
 		name: "Liquified",
 		desc: "Halves damage from Physical Attacks, but Water-type Attacks deal double damage.",
-		shortDesc: "Halves damage from Physical Attacks, but Water-type Attacks deal double damage.",
 		popupCategory: 'Damage Reduction',
 		// "Type Reduction" tag: shown in the Pokedex's ability-adjusted type chart (the Physical half isn't a type)
 		typeMatchup: { Water: 2 },
@@ -388,7 +415,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10012,
 		name: "Extreme Potency",
 		desc: "Moves and Abilities that inflict Poison will inflict Toxic.",
-		shortDesc: "Poison will inflict Toxic.",
 		popupCategory: 'Status Infliction',
 		flags: {},
 		rating: 2.5,
@@ -396,8 +422,7 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 	belowzero: {
 		num: 10013,
 		name: "Below Zero",
-		desc: "Moves and Abilities that inflict Frostbite will inflict Freeze. Immune to Burn and Scorch.",
-		shortDesc: "Frostbite will inflict Freeze. Immune to Burn and Scorch.",
+		desc: "Moves and Abilities that inflict Frostbite will inflict Freeze; also immune to Burn and Scorch.",
 		popupCategory: 'Status Infliction',
 		onSetStatus(status, target, source, effect) {
 			if (!['brn', 'scr'].includes(status.id) || effect?.effectType === 'Item') return;
@@ -411,7 +436,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10014,
 		name: "System Shocker",
 		desc: "Moves and Abilities that inflict Stun will inflict Paralyze.",
-		shortDesc: "Stun will inflict Paralyze.",
 		popupCategory: 'Status Infliction',
 		flags: {},
 		rating: 2.5,
@@ -423,7 +447,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10015,
 		name: "Fire Type",
 		desc: "Immunity to Burn and Scorch.",
-		shortDesc: "Immunity to Burn and Scorch.",
 		popupCategory: 'Immunities',
 		isNonstandard: 'Unobtainable',
 		flags: {},
@@ -433,7 +456,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10016,
 		name: "Water Type",
 		desc: "Purges Non-Volatile Status Conditions 3 turns after infliction. (Lowers them by 1 stage if they are severe, does not reset on switch out)",
-		shortDesc: "Purges Non-Volatile Status Conditions 3 turns after infliction.",
 		isNonstandard: 'Unobtainable',
 		flags: {},
 		rating: 0,
@@ -442,7 +464,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10017,
 		name: "Grass Type",
 		desc: "Immunity to Powder Moves/Abilities and Leech Seed.",
-		shortDesc: "Immunity to Powder Moves/Abilities and Leech Seed.",
 		popupCategory: 'Immunities',
 		isNonstandard: 'Unobtainable',
 		flags: {},
@@ -453,7 +474,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10018,
 		name: "Ghost Type",
 		desc: "Immunity to Spite and Curse. Immunity to being Trapped.",
-		shortDesc: "Immunity to Spite and Curse. Immunity to being Trapped.",
 		popupCategory: 'Immunities',
 		isNonstandard: 'Unobtainable',
 		flags: {},
@@ -463,7 +483,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10019,
 		name: "Ice Type",
 		desc: "Immunity to Frostbite and Freeze.",
-		shortDesc: "Immunity to Frostbite and Freeze.",
 		popupCategory: 'Immunities',
 		isNonstandard: 'Unobtainable',
 		flags: {},
@@ -473,7 +492,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10020,
 		name: "Bug Type",
 		desc: "Immunity to Entry Hazards, other than Sticky Web.",
-		shortDesc: "Immunity to Entry Hazards, other than Sticky Web.",
 		popupCategory: 'Immunities',
 		isNonstandard: 'Unobtainable',
 		flags: {},
@@ -485,7 +503,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10021,
 		name: "Dense Coat",
 		desc: "Halves damage from Physical Attacks, but Fire-type attacks deal double damage.",
-		shortDesc: "Halves damage from Physical Attacks, but Fire-type attacks deal double damage.",
 		popupCategory: 'Damage Reduction',
 		typeMatchup: { Fire: 2 },
 		onSourceModifyDamage: costDamageReduction('Dense Coat', 'Fire'),
@@ -497,7 +514,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10022,
 		name: "Plush",
 		desc: "Halves damage from Physical Attacks, but Fire-type attacks deal double damage.",
-		shortDesc: "Halves damage from Physical Attacks, but Fire-type attacks deal double damage.",
 		popupCategory: 'Damage Reduction',
 		typeMatchup: { Fire: 2 },
 		onSourceModifyDamage: costDamageReduction('Plush', 'Fire'),
@@ -508,7 +524,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10023,
 		name: "Elastic",
 		desc: "Halves damage from Physical Attacks, but Ice-type attacks deal double damage.",
-		shortDesc: "Halves damage from Physical Attacks, but Ice-type attacks deal double damage.",
 		popupCategory: 'Damage Reduction',
 		typeMatchup: { Ice: 2 },
 		onSourceModifyDamage: costDamageReduction('Elastic', 'Ice'),
@@ -521,7 +536,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		name: "Mirror Armor",
 		desc: "When damaged by a Special Attack, the Attacker takes 25% of the damage dealt or a flat 10% of their HP, " +
 			"whichever is greater.",
-		shortDesc: "When damaged by a Special Attack, the Attacker takes 25% of the damage dealt.",
 		onDamagingHitOrder: 1,
 		onDamagingHit(damage, target, source, move) {
 			if (move.category === 'Special' && source !== target && source.hp) recoilDamage(this, damage, source, target);
@@ -533,7 +547,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		inherit: true,
 		desc: "When damaged by a Contact Attack, the Attacker takes 25% of the damage dealt or a flat 10% of their HP, " +
 			"whichever is greater.",
-		shortDesc: "When damaged by a Contact Attack, the Attacker takes 25% of the damage dealt.",
 		onDamagingHit(damage, target, source, move) {
 			if (this.checkMoveMakesContact(move, source, target, true)) recoilDamage(this, damage, source, target);
 		},
@@ -541,7 +554,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 	analytic: {
 		inherit: true,
 		desc: "When moving after the Target, boost the Power of the Attack by 30%.",
-		shortDesc: "When moving after the Target, boost the Power of the Attack by 30%.",
 		popupCategory: 'Power Booster',
 		// only the target has to have moved already (canon: everyone)
 		onBasePower(basePower, attacker, defender, move) {
@@ -556,7 +568,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10024,
 		name: "Poisonous Body",
 		desc: "Contact has a 33% chance to Poison the Attacker or Target.",
-		shortDesc: "Contact has a 33% chance to Poison the Attacker or Target.",
 		popupCategory: 'Status Infliction',
 		...contactStatus('psn', 33, true, true),
 		flags: {},
@@ -567,7 +578,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10025,
 		name: "Venomous Injector",
 		desc: "Contact Attacks from this Pokémon have a 50% chance to Poison.",
-		shortDesc: "Contact Attacks from this Pokémon have a 50% chance to Poison.",
 		popupCategory: 'Status Infliction',
 		...contactStatus('psn', 50, false, true),
 		flags: {},
@@ -577,7 +587,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10026,
 		name: "Red Hot",
 		desc: "Contact Attacks from this Pokémon have a 50% chance to Burn.",
-		shortDesc: "Contact Attacks from this Pokémon have a 50% chance to Burn.",
 		popupCategory: 'Status Infliction',
 		...contactStatus('brn', 50, false, true),
 		flags: {},
@@ -587,7 +596,6 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10027,
 		name: "Polluted",
 		desc: "Same-type Attacks and Contact have a 33% chance to Poison the Attacker or Target.",
-		shortDesc: "Same-type Attacks and Contact have a 33% chance to Poison the Attacker or Target.",
 		popupCategory: 'Status Infliction',
 		// Poisonous Body, plus the holder's own STAB attacks (any kind, contact or not) can poison (user, 12/09/26)
 		...contactStatus('psn', 33, true, true, (move, holder) => holder.hasType(move.type)),
@@ -596,8 +604,7 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 	},
 	merciless: {
 		inherit: true,
-		desc: "Attacks into a Statused Target will always result in a Critical Hit. Immune to Charm.",
-		shortDesc: "Attacks into a Statused Target will always result in a Critical Hit. Immune to Charm.",
+		desc: "Attacks into a Statused Target will always result in a Critical Hit; also immune to Charm.",
 		// ANY kind of status (user, 12/09/26): a non-volatile one, or a volatile Status Condition (MERCILESS_VOLATILES)
 		onModifyCritRatio(critRatio, source, target) {
 			if (!target?.status && !MERCILESS_VOLATILES.some(id => target?.volatiles[id])) return;
@@ -613,53 +620,203 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 	},
 	compoundeyes: {
 		inherit: true,
-		desc: "Accuracy of Moves increased by 25% and immune to Accuracy Drops.",
-		shortDesc: "Accuracy of Moves increased by 25% and immune to Accuracy Drops.",
+		desc: "Accuracy of Moves increased by 25%; also immune to Accuracy Drops.",
 		popupCategory: 'Immunities',
-		onSourceModifyAccuracy(accuracy) {
-			if (typeof accuracy !== 'number') return;
+		...sharpEyes('Compound Eyes'),
+		flags: { breakable: 1 },
+	},
+
+	illuminate: {
+		// Reworked (design sheet, 12/10/26)
+		num: 35,
+		name: "Illuminate",
+		desc: "Boosts Accuracy of Moves by 15% for this Pokémon and Allies; also reduces the Power of all Dark and " +
+			"Ghost-type Attacks by 25% while Active.",
+		popupCategory: 'Damage Reduction',
+		...fieldLight('Illuminate', ['Dark', 'Ghost']),
+		flags: { breakable: 1 },
+		rating: 2,
+	},
+
+	// Design sheet, Ready / Needs Update rows (12/10/26)
+	noguard: {
+		inherit: true,
+		desc: "Moves to and from this Pokémon bypass Accuracy calculation.",
+	},
+	mudsport: {
+		num: 10028,
+		name: "Mud Sport",
+		desc: "Boosts Accuracy of Moves by 15% for this Pokémon and Allies; also reduces the Power of all Fire and " +
+			"Electric-type Attacks by 25% while Active.",
+		popupCategory: 'Damage Reduction',
+		...fieldLight('Mud Sport', ['Fire', 'Electric']),
+		flags: { breakable: 1 },
+		rating: 2,
+	},
+	keeneye: { inherit: true, isNonstandard: 'Past' },
+	keeneyes: {
+		// Keen Eye, renamed; every species that had it uses Keen Eyes (pokedex.ts)
+		num: 10029,
+		name: "Keen Eyes",
+		desc: "Accuracy of Moves increased by 25%; also immune to Accuracy Drops.",
+		popupCategory: 'Immunities',
+		...sharpEyes('Keen Eyes'),
+		flags: { breakable: 1 },
+		rating: 3,
+	},
+	limber: {
+		inherit: true,
+		desc: "Immune to Stun and Paralyze; also halves damage from Recoil and Crashing.",
+		popupCategory: 'Immunities',
+		// Recoil: recoil moves (and Struggle); Crashing: High Jump Kick-style crash damage. Reads out when it halves.
+		onDamage(damage, target, source, effect) {
+			const crash = effect?.effectType === 'Move' && !!(effect as ActiveMove).hasCrashDamage;
+			if (!['recoil', 'strugglerecoil'].includes(effect?.id) && !crash) return;
+			this.add('-activate', target, 'ability: Limber');
+			return Math.max(1, Math.floor(damage / 2));
+		},
+	},
+	corrosion: {
+		inherit: true,
+		desc: "Poison-type Attacks become Super Effective against Steel-types.",
+		popupCategory: 'Move Modifier',
+		// no longer poisons Poison / Steel types: see pokemon.setStatus in scripts.ts
+		onModifyMove(move) {
+			if (move.type !== 'Poison' || move.category === 'Status') return;
+			const original = move.onEffectiveness;
+			move.onEffectiveness = function (typeMod, target, type, activeMove) {
+				if (type === 'Steel') return 1;
+				return original?.call(this, typeMod, target, type, activeMove);
+			};
+		},
+		onModifyDamage(damage, source, target, move) {
+			if (move.type === 'Poison' && move.category !== 'Status' && target.hasType('Steel')) {
+				this.add('-activate', source, 'ability: Corrosion');
+			}
+		},
+	},
+	skewer: {
+		num: 10030,
+		name: "Skewer",
+		desc: "Increases the Power of Contact Piercing moves by 25%.",
+		popupCategory: 'Power Booster',
+		// "Piercing" is a move tag (flags.piercing); canon moves get it by hand
+		onBasePowerPriority: 21,
+		onBasePower(basePower, attacker, defender, move) {
+			if (!move.flags['piercing'] || !move.flags['contact']) return;
+			this.add('-activate', attacker, 'ability: Skewer');
 			return this.chainModify(1.25);
 		},
-		// Keen Eye's accuracy-drop immunity
-		onTryBoost(boost, target, source, effect) {
-			if (source && target === source) return;
-			if (boost.accuracy && boost.accuracy < 0) {
-				delete boost.accuracy;
-				if (!(effect as ActiveMove).secondaries) {
-					this.add('-fail', target, 'unboost', 'accuracy', '[from] ability: Compound Eyes', `[of] ${target}`);
+		flags: {},
+		rating: 2.5,
+	},
+	unrelenting: {
+		num: 10031,
+		name: "Unrelenting",
+		desc: "Can hit Targets attempting to Switch.",
+		popupCategory: 'Move Modifier',
+		// Pursuit's mechanic for any Attack (Extra Data: regular switches and pivoting both count). When a foe is about
+		// to switch out and the holder still has an Attack aimed at it this turn, the holder uses it right now.
+		onFoeBeforeSwitchOut(pokemon) {
+			const holder = this.effectState.target as Pokemon;
+			if (!holder.hp || !holder.isAdjacent(pokemon)) return;
+			const action = this.queue.willMove(holder);
+			if (action?.choice !== 'move' || action.move.category === 'Status') return;
+			if (this.getTarget(holder, action.move, action.targetLoc) !== pokemon) return;
+			if (!this.queue.cancelMove(holder)) return;
+			this.add('-activate', holder, 'ability: Unrelenting');
+			this.actions.runMove(action.move.id, holder, action.targetLoc);
+		},
+		flags: {},
+		rating: 3,
+	},
+	guidedwinds: {
+		num: 10032,
+		name: "Guided Winds",
+		desc: "Sets a 2-Turn Tailwind on Switch-In.",
+		popupCategory: 'Switch-In Effect',
+		onStart(pokemon) {
+			const side = pokemon.side;
+			if (side.getSideCondition('tailwind')) return;
+			this.add('-activate', pokemon, 'ability: Guided Winds');
+			if (side.addSideCondition('tailwind', pokemon)) side.sideConditions['tailwind'].duration = 2;
+		},
+		flags: {},
+		rating: 3,
+	},
+	dustcloud: {
+		num: 10033,
+		name: "Dust Cloud",
+		desc: "Lower Foe's Accuracy by -1 Stage on Switch-In.",
+		popupCategory: 'Switch-In Effect',
+		onStart(pokemon) {
+			let activated = false;
+			for (const target of pokemon.adjacentFoes()) {
+				if (!activated) {
+					this.add('-ability', pokemon, 'Dust Cloud');
+					activated = true;
+				}
+				if (target.volatiles['substitute']) {
+					this.add('-immune', target);
+				} else {
+					this.boost({ accuracy: -1 }, target, pokemon, null, true);
 				}
 			}
 		},
-		flags: { breakable: 1 },
+		flags: {},
+		rating: 2.5,
 	},
-	illuminate: {
-		// Reworked (design sheet row 22, 12/10/26). Description reworded by the user to say what it actually does (12/10/26);
-		// no separate short description yet, so the full one is used.
-		num: 35,
-		name: "Illuminate",
-		desc: "Boosts Accuracy of Moves by 20% for this Pokémon and Allies; and reduces the Power of all Dark and Ghost-type Attacks by 25% " +
-			"while Active.",
-		shortDesc: "Boosts Accuracy of Moves by 20% for this Pokémon and Allies; and reduces the Power of all Dark and Ghost-type " +
-			"Attacks by 25% while Active.",
-		popupCategory: 'Damage Reduction',
-		// The light makes foes easier to hit: the holder's and its allies' moves into the holder's foes are x1.2 accurate
-		// (user, 12/10/26: kept below Compound Eyes' x1.25). Always on, so no readout.
-		onAnyModifyAccuracyPriority: -1,
-		onAnyModifyAccuracy(accuracy, target, source) {
-			const holder = this.effectState.target;
-			if (typeof accuracy !== 'number' || !target || !source) return;
-			if (!source.isAlly(holder) || target.isAlly(holder)) return;
-			return this.chainModify(1.2);
-		},
-		// every Dark / Ghost Attack on the field, ally or foe, except the holder's own (Extra Data)
-		onAnyBasePowerPriority: 20,
-		onAnyBasePower(basePower, attacker, defender, move) {
-			if (attacker === this.effectState.target || !['Dark', 'Ghost'].includes(move.type)) return;
-			if (move.category === 'Status') return;
-			this.add('-activate', this.effectState.target, 'ability: Illuminate');
-			return this.chainModify(0.75);
+	aerodynamics: {
+		num: 10034,
+		name: "Aerodynamics",
+		desc: "Immune to Air-type moves, raise Speed by +1 Stage if targeted by one.",
+		popupCategory: 'Immunities',
+		// "Type Immunity" tag (Air is the Flying type's display name)
+		typeMatchup: { Flying: 0 },
+		onTryHit(target, source, move) {
+			if (target === source || move.type !== 'Flying') return;
+			if (!this.boost({ spe: 1 })) this.add('-immune', target, '[from] ability: Aerodynamics');
+			return null;
 		},
 		flags: { breakable: 1 },
-		rating: 2,
+		rating: 3,
+	},
+	tintedlens: {
+		inherit: true,
+		desc: "Makes Resisted Same-Type moves deal x2 damage.",
+		popupCategory: 'Power Booster',
+		onModifyDamage(damage, source, target, move) {
+			if (!source.hasType(move.type) || target.getMoveHitData(move).typeMod >= 0) return;
+			this.add('-activate', source, 'ability: Tinted Lens');
+			return this.chainModify(2);
+		},
+	},
+	runaway: {
+		inherit: true,
+		desc: "Immune to Trapping. Pivot Moves have +1 Priority.",
+		popupCategory: 'Move Modifier',
+		// trapping immunity: pokemon.runTrappingImmunity in scripts.ts. Pivot moves = moves that switch the user out.
+		onModifyPriority(priority, pokemon, target, move) {
+			if (move?.selfSwitch) return priority + 1;
+		},
+		onModifyMove(move) {
+			if (move.selfSwitch) this.add('-activate', this.effectState.target, 'ability: Run Away');
+		},
+	},
+	shielddust: {
+		inherit: true,
+		desc: "Immune to Powder Moves, Secondary Effects, and Negative Weather/Celestial Effects.",
+		popupCategory: 'Immunities',
+		// Negative weather: Sandstorm / Hail chip damage (silent, like Overcoat). Celestial effects don't exist yet.
+		onImmunity(type) {
+			if (type === 'sandstorm' || type === 'hail' || type === 'powder') return false;
+		},
+		onTryHitPriority: 1,
+		onTryHit(target, source, move) {
+			if (move.flags['powder'] && target !== source && this.dex.getImmunity('powder', target)) {
+				this.add('-immune', target, '[from] ability: Shield Dust');
+				return null;
+			}
+		},
 	},
 };

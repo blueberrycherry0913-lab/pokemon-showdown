@@ -142,6 +142,13 @@ export const Scripts: ModdedBattleScriptsData = {
 			Object.assign(this.modData('Abilities', id), withoutInherit(PokebilitiesAbilities[id as IDEntry]));
 		}
 		this.modData('Abilities', 'neutralizinggas').onSwitchIn = neutralizingGasSwitchIn;
+		// No short descriptions (user, 12/10/26): the full description is used everywhere (teambuilder lists, /dt, ...)
+		for (const table of ['Abilities', 'Moves', 'Items'] as const) {
+			for (const id in this.data[table]) {
+				const entry = this.data[table][id] as { desc?: string, shortDesc?: string };
+				if (entry.desc && entry.shortDesc !== entry.desc) this.modData(table, id).shortDesc = entry.desc;
+			}
+		}
 		// Pokedex ability pages (12/09/26): Origin / Hard Data / Changes from the design sheet (ability-info.ts, generated)
 		for (const id in AbilityInfo) {
 			if (this.data.Abilities[id]) Object.assign(this.modData('Abilities', id), AbilityInfo[id]);
@@ -448,7 +455,7 @@ export const Scripts: ModdedBattleScriptsData = {
 			// Backend made visible (12/08/26): say so when typing is what stopped a status that would have landed
 			// (Fire vs Burn/Scorch, Ice vs Frostbite/Frozen, Electric vs Stun/Paralysis, Poison/Steel vs Poison/Toxic).
 			// Skipped for status moves (canon already prints "It doesn't affect..."), items (Flame Orb retries every turn),
-			// Corrosion, and Pokemon that already have a status (the status would have been refused anyway).
+			// and Pokemon that already have a status (the status would have been refused anyway).
 			const typingEffect = ({
 				stun: 'Stun Typing', par: 'Paralysis Typing', psn: 'Poison Typing', tox: 'Toxic Typing',
 			} as { [id: string]: string })[id];
@@ -456,7 +463,6 @@ export const Scripts: ModdedBattleScriptsData = {
 			if (
 				typingEffect && !this.status && !this.fainted &&
 				sourceEffect?.effectType !== 'Item' && !(sourceEffect as Move | null)?.status &&
-				!(source?.hasAbility('corrosion') && (id === 'psn' || id === 'tox')) &&
 				!this.battle.dex.getImmunity(typingStatus, this)
 			) {
 				this.battle.add('-activate', this, typingEffect);
@@ -500,7 +506,27 @@ export const Scripts: ModdedBattleScriptsData = {
 				}
 				return false;
 			}
+			// Run Away (design sheet, 12/10/26): immune to Trapping
+			if (this.hasAbility('runaway')) {
+				if (message || this.battle.effect?.effectType === 'Move') {
+					this.battle.add('-activate', this, 'ability: Run Away');
+				}
+				return false;
+			}
 			return true;
+		},
+		// Corrosion (design sheet, 12/10/26) no longer lets the holder Poison Poison / Steel types: canon's bypass in
+		// Pokemon.setStatus is undone here (trySetStatus's typing readout explains it for non-move sources)
+		setStatus(status, source = null, sourceEffect = null, ignoreImmunities = false) {
+			const id = this.battle.dex.conditions.get(status as string).id;
+			if (
+				!ignoreImmunities && (id === 'psn' || id === 'tox') && source?.hasAbility('corrosion') &&
+				!this.battle.dex.getImmunity(id, this)
+			) {
+				if ((sourceEffect as Move | null)?.status) this.battle.add('-immune', this);
+				return false;
+			}
+			return Pokemon.prototype.setStatus.call(this, status, source, sourceEffect, ignoreImmunities);
 		},
 		runImmunity(source, message) {
 			if (typeof source !== 'string' && source.flags['grounded'] && this.getState() === 'Airborne') {

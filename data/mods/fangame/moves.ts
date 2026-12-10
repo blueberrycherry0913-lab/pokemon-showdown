@@ -35,7 +35,6 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		target: "normal",
 		type: "Normal",
 		desc: "Debug move. The target Flinches (its damaging moves this turn get one accuracy roll and can only glance; its Status moves fail). Priority +5. Never misses.",
-		shortDesc: "Debug: Flinches the target. +5 priority.",
 	},
 	teststagger: {
 		num: -1002,
@@ -50,7 +49,6 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		target: "normal",
 		type: "Normal",
 		desc: "Debug move. The target is Staggered and loses its action this turn. Priority +5. Never misses.",
-		shortDesc: "Debug: Staggers the target. +5 priority.",
 	},
 	testburn: {
 		num: -1003,
@@ -65,7 +63,6 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		target: "normal",
 		type: "Normal",
 		desc: "Debug move. Burns the target (a Burned target is Scorched instead). Never misses.",
-		shortDesc: "Debug: Burns the target.",
 	},
 	testscorch: {
 		num: -1004,
@@ -80,7 +77,6 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		target: "normal",
 		type: "Normal",
 		desc: "Debug move. Scorches the target. Never misses.",
-		shortDesc: "Debug: Scorches the target.",
 	},
 	teststun: {
 		num: -1005,
@@ -95,7 +91,6 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		target: "normal",
 		type: "Normal",
 		desc: "Debug move. Stuns the target (a Stunned target is Paralyzed instead). Never misses.",
-		shortDesc: "Debug: Stuns the target.",
 	},
 	testparalyze: {
 		num: -1006,
@@ -110,7 +105,6 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		target: "normal",
 		type: "Normal",
 		desc: "Debug move. Paralyzes the target. Never misses.",
-		shortDesc: "Debug: Paralyzes the target.",
 	},
 	testfrostbite: {
 		num: -1007,
@@ -125,7 +119,6 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		target: "normal",
 		type: "Normal",
 		desc: "Debug move. Frostbites the target (a Frostbitten target is Frozen instead). Never misses.",
-		shortDesc: "Debug: Frostbites the target.",
 	},
 	testfreeze: {
 		num: -1008,
@@ -140,7 +133,6 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		target: "normal",
 		type: "Normal",
 		desc: "Debug move. Freezes the target. Never misses.",
-		shortDesc: "Debug: Freezes the target.",
 	},
 	testspite: {
 		num: -1009,
@@ -155,7 +147,6 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		target: "normal",
 		type: "Normal",
 		desc: "Debug move. Spites the target (a Spited target is Cursed instead). Never misses.",
-		shortDesc: "Debug: Spites the target.",
 	},
 	testcurse: {
 		num: -1010,
@@ -170,7 +161,6 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		target: "normal",
 		type: "Normal",
 		desc: "Debug move. Curses the target. Never misses.",
-		shortDesc: "Debug: Curses the target.",
 	},
 	fakeout: {
 		inherit: true,
