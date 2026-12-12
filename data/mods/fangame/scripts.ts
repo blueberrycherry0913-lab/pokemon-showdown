@@ -117,9 +117,11 @@ const STATUS_ESCALATORS = [
 
 export const Scripts: ModdedBattleScriptsData = {
 	// Stat Stages (12/11/26): every stage is worth +0.25x (a drop is the reciprocal) and the cap is 8 stages, so +8 is
-	// 3x and -8 is 1/3x. Applies to Atk/Def/SpA/SpD/Spe and to Accuracy/Evasion (resolveAccuracy below).
-	getStageLimit() {
-		return 8;
+	// 3x and -8 is 1/3x. Applies to Atk/Def/SpA/SpD/Spe only.
+	// TODO (user, 12/11/26): Accuracy and Evasion are temporarily back on the stock rules (6 stages max, +1/3 per
+	// stage). They still need to be reworked to the new system; when they are, return them here and in hitStepAccuracy.
+	getStageLimit(stat) {
+		return stat === 'accuracy' || stat === 'evasion' ? 6 : 8;
 	},
 	getStageFactor(steps) {
 		return 1 + steps / 4;
@@ -286,19 +288,19 @@ export const Scripts: ModdedBattleScriptsData = {
 					accuracy = this.battle.runEvent('ModifyAccuracy', target, pokemon, move, accuracy);
 					if (accuracy !== true) {
 						let boost = 0;
-						const stageLimit = this.battle.getStageLimit();
 						if (!move.ignoreAccuracy) {
 							const boosts = this.battle.runEvent('ModifyBoost', pokemon, null, null, { ...pokemon.boosts });
-							boost = this.battle.clampIntRange(boosts['accuracy'], -stageLimit, stageLimit);
+							boost = this.battle.clampIntRange(boosts['accuracy'], -6, 6);
 						}
 						if (!move.ignoreEvasion) {
 							const boosts = this.battle.runEvent('ModifyBoost', target, null, null, { ...target.boosts });
-							boost = this.battle.clampIntRange(boost - boosts['evasion'], -stageLimit, stageLimit);
+							boost = this.battle.clampIntRange(boost - boosts['evasion'], -6, 6);
 						}
+						// TODO (12/11/26): stock accuracy table; to be reworked to the +0.25x / 8-stage system
 						if (boost > 0) {
-							accuracy = this.battle.trunc(accuracy * this.battle.getStageFactor(boost));
+							accuracy = this.battle.trunc(accuracy * (3 + boost) / 3);
 						} else if (boost < 0) {
-							accuracy = this.battle.trunc(accuracy / this.battle.getStageFactor(-boost));
+							accuracy = this.battle.trunc(accuracy * 3 / (3 - boost));
 						}
 					}
 				}

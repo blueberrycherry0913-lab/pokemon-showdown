@@ -403,14 +403,17 @@ export class Battle {
 	}
 
 	/**
-	 * Highest stat stage (and, negated, the lowest). Stock Showdown: 6. A mod can override it (the fan game uses 8).
+	 * Highest stage of a stat (and, negated, the lowest). Stock Showdown: 6. A mod can override it (the fan game uses
+	 * 8 for Atk/Def/SpA/SpD/Spe).
 	 */
-	getStageLimit() {
+	getStageLimit(stat: BoostID) {
+		void stat;
 		return 6;
 	}
 
 	/**
 	 * How strong `steps` stat stages are (steps >= 0): a boost multiplies the stat by this, a drop divides by it.
+	 * Only used for Atk/Def/SpA/SpD/Spe (Accuracy and Evasion have their own table in the accuracy step).
 	 * Stock Showdown: 1 + steps / 2 (+1 = 1.5x ... +6 = 4x). A mod can override it (the fan game uses 1 + steps / 4).
 	 */
 	getStageFactor(steps: number) {
@@ -2145,7 +2148,7 @@ export class Battle {
 			};
 			let boostBy = target.boostBy(currentBoost);
 			let msg = '-boost';
-			if (boost[boostName]! < 0 || target.boosts[boostName] === -this.getStageLimit()) {
+			if (boost[boostName]! < 0 || target.boosts[boostName] === -this.getStageLimit(boostName)) {
 				msg = '-unboost';
 				boostBy = -boostBy;
 			}

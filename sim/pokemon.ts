@@ -601,7 +601,7 @@ export class Pokemon {
 		boosts[boostName] = boost;
 		boosts = this.battle.runEvent('ModifyBoost', statUser || this, null, null, boosts);
 		boost = boosts[boostName]!;
-		const stageLimit = this.battle.getStageLimit();
+		const stageLimit = this.battle.getStageLimit(boostName);
 		if (boost > stageLimit) boost = stageLimit;
 		if (boost < -stageLimit) boost = -stageLimit;
 		if (boost >= 0) {
@@ -639,7 +639,7 @@ export class Pokemon {
 				boosts = this.battle.runEvent('ModifyBoost', this, null, null, { ...boosts });
 			}
 			let boost = boosts[statName];
-			const stageLimit = this.battle.getStageLimit();
+			const stageLimit = this.battle.getStageLimit(statName);
 			if (boost > stageLimit) boost = stageLimit;
 			if (boost < -stageLimit) boost = -stageLimit;
 			if (boost >= 0) {
@@ -1230,11 +1230,11 @@ export class Pokemon {
 
 	getCappedBoost(boosts: SparseBoostsTable) {
 		const cappedBoost: SparseBoostsTable = {};
-		const stageLimit = this.battle.getStageLimit();
 		let boostName: BoostID;
 		for (boostName in boosts) {
 			const boost = boosts[boostName];
 			if (!boost) continue;
+			const stageLimit = this.battle.getStageLimit(boostName);
 			cappedBoost[boostName] = this.battle.clampIntRange(this.boosts[boostName] + boost, -stageLimit, stageLimit) -
 				this.boosts[boostName];
 		}
