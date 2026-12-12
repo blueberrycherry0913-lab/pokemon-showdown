@@ -601,13 +601,13 @@ export class Pokemon {
 		boosts[boostName] = boost;
 		boosts = this.battle.runEvent('ModifyBoost', statUser || this, null, null, boosts);
 		boost = boosts[boostName]!;
-		const boostTable = [1, 1.5, 2, 2.5, 3, 3.5, 4];
-		if (boost > 6) boost = 6;
-		if (boost < -6) boost = -6;
+		const stageLimit = this.battle.getStageLimit();
+		if (boost > stageLimit) boost = stageLimit;
+		if (boost < -stageLimit) boost = -stageLimit;
 		if (boost >= 0) {
-			stat = Math.floor(stat * boostTable[boost]);
+			stat = Math.floor(stat * this.battle.getStageFactor(boost));
 		} else {
-			stat = Math.floor(stat / boostTable[-boost]);
+			stat = Math.floor(stat / this.battle.getStageFactor(-boost));
 		}
 
 		// stat modifier
@@ -639,13 +639,13 @@ export class Pokemon {
 				boosts = this.battle.runEvent('ModifyBoost', this, null, null, { ...boosts });
 			}
 			let boost = boosts[statName];
-			const boostTable = [1, 1.5, 2, 2.5, 3, 3.5, 4];
-			if (boost > 6) boost = 6;
-			if (boost < -6) boost = -6;
+			const stageLimit = this.battle.getStageLimit();
+			if (boost > stageLimit) boost = stageLimit;
+			if (boost < -stageLimit) boost = -stageLimit;
 			if (boost >= 0) {
-				stat = Math.floor(stat * boostTable[boost]);
+				stat = Math.floor(stat * this.battle.getStageFactor(boost));
 			} else {
-				stat = Math.floor(stat / boostTable[-boost]);
+				stat = Math.floor(stat / this.battle.getStageFactor(-boost));
 			}
 		}
 
@@ -1230,11 +1230,13 @@ export class Pokemon {
 
 	getCappedBoost(boosts: SparseBoostsTable) {
 		const cappedBoost: SparseBoostsTable = {};
+		const stageLimit = this.battle.getStageLimit();
 		let boostName: BoostID;
 		for (boostName in boosts) {
 			const boost = boosts[boostName];
 			if (!boost) continue;
-			cappedBoost[boostName] = this.battle.clampIntRange(this.boosts[boostName] + boost, -6, 6) - this.boosts[boostName];
+			cappedBoost[boostName] = this.battle.clampIntRange(this.boosts[boostName] + boost, -stageLimit, stageLimit) -
+				this.boosts[boostName];
 		}
 		return cappedBoost;
 	}

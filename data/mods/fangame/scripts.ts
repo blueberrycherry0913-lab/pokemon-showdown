@@ -116,6 +116,14 @@ const STATUS_ESCALATORS = [
 ];
 
 export const Scripts: ModdedBattleScriptsData = {
+	// Stat Stages (12/11/26): every stage is worth +0.25x (a drop is the reciprocal) and the cap is 8 stages, so +8 is
+	// 3x and -8 is 1/3x. Applies to Atk/Def/SpA/SpD/Spe and to Accuracy/Evasion (resolveAccuracy below).
+	getStageLimit() {
+		return 8;
+	},
+	getStageFactor(steps) {
+		return 1 + steps / 4;
+	},
 	// Speed Ties (12/08/26): opposing moves tied on priority AND Speed no longer get a coin flip. They are tagged as one
 	// group and resolved simultaneously by the engine (sim/battle.ts: speedTieEnter / speedTieFinish): faints, pivots
 	// and phazing wait until every tied move has been used, the logs are interleaved so the client plays them together,
@@ -278,18 +286,19 @@ export const Scripts: ModdedBattleScriptsData = {
 					accuracy = this.battle.runEvent('ModifyAccuracy', target, pokemon, move, accuracy);
 					if (accuracy !== true) {
 						let boost = 0;
+						const stageLimit = this.battle.getStageLimit();
 						if (!move.ignoreAccuracy) {
 							const boosts = this.battle.runEvent('ModifyBoost', pokemon, null, null, { ...pokemon.boosts });
-							boost = this.battle.clampIntRange(boosts['accuracy'], -6, 6);
+							boost = this.battle.clampIntRange(boosts['accuracy'], -stageLimit, stageLimit);
 						}
 						if (!move.ignoreEvasion) {
 							const boosts = this.battle.runEvent('ModifyBoost', target, null, null, { ...target.boosts });
-							boost = this.battle.clampIntRange(boost - boosts['evasion'], -6, 6);
+							boost = this.battle.clampIntRange(boost - boosts['evasion'], -stageLimit, stageLimit);
 						}
 						if (boost > 0) {
-							accuracy = this.battle.trunc(accuracy * (3 + boost) / 3);
+							accuracy = this.battle.trunc(accuracy * this.battle.getStageFactor(boost));
 						} else if (boost < 0) {
-							accuracy = this.battle.trunc(accuracy * 3 / (3 - boost));
+							accuracy = this.battle.trunc(accuracy / this.battle.getStageFactor(-boost));
 						}
 					}
 				}

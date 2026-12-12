@@ -403,6 +403,21 @@ export class Battle {
 	}
 
 	/**
+	 * Highest stat stage (and, negated, the lowest). Stock Showdown: 6. A mod can override it (the fan game uses 8).
+	 */
+	getStageLimit() {
+		return 6;
+	}
+
+	/**
+	 * How strong `steps` stat stages are (steps >= 0): a boost multiplies the stat by this, a drop divides by it.
+	 * Stock Showdown: 1 + steps / 2 (+1 = 1.5x ... +6 = 4x). A mod can override it (the fan game uses 1 + steps / 4).
+	 */
+	getStageFactor(steps: number) {
+		return 1 + steps / 2;
+	}
+
+	/**
 	 * Chance roll for an effect the ATTACKER applies when its move hits (Poison Touch, Toxic Chain...). On a Glancing
 	 * Hit (fan game, move.glancingTargets) the chance is halved after the 100% cap. Reactions (Static, Rough Skin...)
 	 * keep using randomChance: they work normally on a glance.
@@ -2130,7 +2145,7 @@ export class Battle {
 			};
 			let boostBy = target.boostBy(currentBoost);
 			let msg = '-boost';
-			if (boost[boostName]! < 0 || target.boosts[boostName] === -6) {
+			if (boost[boostName]! < 0 || target.boosts[boostName] === -this.getStageLimit()) {
 				msg = '-unboost';
 				boostBy = -boostBy;
 			}
