@@ -303,6 +303,25 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 		cant: "{POKEMON} is fast asleep.",
 		heal: "  {POKEMON} regained health while asleep!",
 	},
+	// damage changes from non-volatile statuses (12/11/26): no stat is touched, the damage is
+	burnreduction: {
+		activate: "  {POKEMON}'s Burn reduced the damage of its Physical attack by 25%!",
+	},
+	scorchhalving: {
+		activate: "  {POKEMON}'s Scorch halved the damage of its Physical attack!",
+	},
+	frostbitereduction: {
+		activate: "  {POKEMON}'s Frostbite reduced the damage of its Special attack by 25%!",
+	},
+	freezehalving: {
+		activate: "  {POKEMON}'s Freeze halved the damage of its Special attack!",
+	},
+	poisonamplified: {
+		activate: "  {POKEMON} takes extra damage because it is poisoned!",
+	},
+	toxicamplified: {
+		activate: "  {POKEMON} takes much more damage because it is badly poisoned!",
+	},
 	sleepvulnerability: {
 		activate: "  {POKEMON} takes extra damage while asleep!",
 	},

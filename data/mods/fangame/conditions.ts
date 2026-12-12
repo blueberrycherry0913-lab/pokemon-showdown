@@ -2,12 +2,15 @@
  * Fan Game conditions (12/05/26)
  *
  * Status Escalation (12/06/26): many non-volatile statuses get a minor and a severe tier. Poison family:
- * - Poison (psn): 5% max HP per turn, Def and Sp. Def x0.9.
- * - Toxic (tox): 15% max HP per turn (flat, no longer escalating each turn), Def and Sp. Def x0.75.
+ * - Poison (psn): 5% max HP per turn; the target takes x1.1 damage from Physical and Special attacks.
+ * - Toxic (tox): 15% max HP per turn (flat, no longer escalating each turn); x1.25 damage taken.
  * - Getting poisoned again while Poisoned escalates to Toxic (see trySetStatus in scripts.ts).
- * Burn family (the stock "halve physical damage" burn is disabled for this mod in sim/battle-actions.ts):
- * - Burn (brn): 5% max HP per turn, Attack x0.75 (ignored by Guts, like stock).
- * - Scorch (scr): 10% max HP per turn, Attack x0.5. Burned again while Burned escalates to Scorched.
+ * Burn family (the stock "halve physical damage" burn is disabled for this mod in sim/battle-actions.ts, and
+ * 12/11/26: no status touches Atk / SpA / Def / SpD any more, only Stun and Paralysis touch a stat (Speed). Burn and
+ * Frostbite cut the damage the afflicted Pokemon's attacks deal instead):
+ * - Burn (brn): 5% max HP per turn, its Physical attacks deal 25% less damage (ignored by Guts, like stock).
+ * - Scorch (scr): 10% max HP per turn, its Physical attacks deal half damage. Burned again while Burned escalates to
+ *   Scorched.
  */
 /**
  * Cross-Family Thermal Counter Rule (12/08/26): Fire moves of 65+ BP demote Frozen to Frostbitten (and Frostbitten to
@@ -35,17 +38,22 @@ function thermalCounter(
 	}
 }
 
+/** Burn (x0.75) / Scorch (x0.5) cut a Physical attack's damage (12/11/26); Guts ignores it and so does Facade, like stock Burn */
+function burnHalves(pokemon: Pokemon, move: ActiveMove) {
+	return move.category === 'Physical' && !pokemon.hasAbility('guts') && move.id !== 'facade';
+}
+
 export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDataTable = {
 	psn: {
 		inherit: true,
 		onResidual(pokemon) {
 			this.damage(pokemon.baseMaxhp / 20);
 		},
-		onModifyDef(def) {
-			return this.chainModify(0.9);
-		},
-		onModifySpD(spd) {
-			return this.chainModify(0.9);
+		// 12/11/26: instead of lowering Def / SpD, the target takes 10% more damage from Physical and Special attacks
+		onSourceModifyDamage(damage, source, target, move) {
+			if (move.category === 'Status') return;
+			if (move.hit <= 1) this.add('-activate', target, 'Poison Amplified');
+			return this.chainModify(1.1);
 		},
 	},
 	tox: {
@@ -53,11 +61,10 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 		onResidual(pokemon) {
 			this.damage(pokemon.baseMaxhp * 3 / 20);
 		},
-		onModifyDef(def) {
-			return this.chainModify(0.75);
-		},
-		onModifySpD(spd) {
-			return this.chainModify(0.75);
+		onSourceModifyDamage(damage, source, target, move) {
+			if (move.category === 'Status') return;
+			if (move.hit <= 1) this.add('-activate', target, 'Toxic Amplified');
+			return this.chainModify(1.25);
 		},
 	},
 	brn: {
@@ -82,8 +89,9 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 		onResidual(pokemon) {
 			this.damage(pokemon.baseMaxhp / 20);
 		},
-		onModifyAtk(atk, pokemon) {
-			if (pokemon.hasAbility('guts')) return;
+		onModifyDamage(damage, source, target, move) {
+			if (!burnHalves(source, move)) return;
+			if (move.hit <= 1) this.add('-activate', source, 'Burn Reduction');
 			return this.chainModify(0.75);
 		},
 	},
@@ -111,14 +119,15 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 		onResidual(pokemon) {
 			this.damage(pokemon.baseMaxhp / 10);
 		},
-		onModifyAtk(atk, pokemon) {
-			if (pokemon.hasAbility('guts')) return;
+		onModifyDamage(damage, source, target, move) {
+			if (!burnHalves(source, move)) return;
+			if (move.hit <= 1) this.add('-activate', source, 'Scorch Halving');
 			return this.chainModify(0.5);
 		},
 	},
-	// Frostbite family (12/08/26): the Burn family's mirror image on Special Attack, and no more frozen-solid lockout.
-	// - Frostbite (fsb, minor): 5% max HP per turn, Special Attack x0.75.
-	// - Frozen (frz, severe): 10% max HP per turn, Special Attack x0.5. The stock "can't move, 20% thaw" is gone: it
+	// Frostbite family (12/08/26): the Burn family's mirror image on Special attacks, and no more frozen-solid lockout.
+	// - Frostbite (fsb, minor): 5% max HP per turn, its Special attacks deal 25% less damage (12/11/26; was Special Attack x0.75).
+	// - Frozen (frz, severe): 10% max HP per turn, its Special attacks deal half damage (was Special Attack x0.5). The stock "can't move, 20% thaw" is gone: it
 	//   persists until cured (Magma Armor, Aspear Berry and the like, or the Thermal Counter Rule above).
 	// Frostbitten again, or Frozen, while Frostbitten escalates to Frozen (see trySetStatus in scripts.ts).
 	fsb: {
@@ -143,7 +152,9 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 		onResidual(pokemon) {
 			this.damage(pokemon.baseMaxhp / 20);
 		},
-		onModifySpA(spa) {
+		onModifyDamage(damage, source, target, move) {
+			if (move.category !== 'Special') return;
+			if (move.hit <= 1) this.add('-activate', source, 'Frostbite Reduction');
 			return this.chainModify(0.75);
 		},
 	},
@@ -164,7 +175,9 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 		onResidual(pokemon) {
 			this.damage(pokemon.baseMaxhp / 10);
 		},
-		onModifySpA(spa) {
+		onModifyDamage(damage, source, target, move) {
+			if (move.category !== 'Special') return;
+			if (move.hit <= 1) this.add('-activate', source, 'Freeze Halving');
 			return this.chainModify(0.5);
 		},
 		// stock thaw rules (defrost moves, thawsTarget, any Fire hit) are replaced by the Thermal Counter Rule
