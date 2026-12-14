@@ -424,6 +424,7 @@ interface ModdedBattleScriptsData extends Partial<BattleScriptsData> {
 		this: Battle, stages: number, move: ActiveMove, crit: boolean, target: Pokemon, suppressMessages?: boolean
 	) => number;
 	getCritEffectFactor?: (this: Battle, move: ActiveMove, target: Pokemon) => number;
+	getEffectChanceSplit?: (this: Battle, move: ActiveMove) => number;
 	init?: (this: ModdedDex) => void;
 	maybeTriggerEndlessBattleClause?: (
 		this: Battle, trappedBySide: boolean[], stalenessBySide: ('internal' | 'external' | undefined)[]

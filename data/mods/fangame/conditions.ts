@@ -77,18 +77,38 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 		name: 'Ability Disable',
 		noCopy: true,
 		duration: 2,
-		onStart(target) {
+		onStart(target, source, sourceEffect) {
 			if (target.hasItem('Ability Shield')) {
 				this.add('-block', target, 'item: Ability Shield');
 				return false;
 			}
+			// Dragon Fist only lasts the rest of this turn
+			if (sourceEffect?.id === 'dragonfist') this.effectState.duration = 1;
 			this.add('-start', target, 'Ability Disable');
 		},
-		onRestart() {
-			this.effectState.duration = 2;
+		onRestart(target, source, sourceEffect) {
+			const turns = sourceEffect?.id === 'dragonfist' ? 1 : 2;
+			this.effectState.duration = Math.max(this.effectState.duration!, turns);
 		},
 		onEnd(target) {
 			this.add('-end', target, 'Ability Disable');
+		},
+	},
+	// Sky Uppercut: Airborne for the rest of the turn (see getState in scripts.ts)
+	sentairborne: {
+		name: 'Sent Airborne',
+		noCopy: true,
+		duration: 1,
+		onStart(target) {
+			// Gravity, Smack Down, Ingrain and Iron Ball keep it down; say what would have happened
+			if (target.getState() !== 'Airborne') {
+				this.add('-activate', target, 'Held Down');
+				return false;
+			}
+			this.add('-start', target, 'Sent Airborne');
+		},
+		onEnd(target) {
+			this.add('-end', target, 'Sent Airborne');
 		},
 	},
 	// only the log source of confusion's crash damage

@@ -23,6 +23,19 @@ function eatFood(battle: Battle, target: Pokemon, source: Pokemon, move: ActiveM
 	if (item.onEat) source.ateBerry = true;
 }
 
+/**
+ * "Costs 50% HP" moves (Alloy Beam, Giga Impact...): the cost is still paid when the move misses or is blocked. The
+ * engine takes it on a hit (mindBlownRecoil).
+ */
+function payHP(battle: Battle, source: Pokemon, move: ActiveMove) {
+	battle.damage(Math.round(source.maxhp / 2), source, source, battle.dex.conditions.get(move.name));
+}
+
+/** protection volatiles an Unblockable move goes through */
+const PROTECTIONS = [
+	'protect', 'spikyshield', 'kingsshield', 'banefulbunker', 'obstruct', 'silktrap', 'burningbulwark',
+];
+
 export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 	// Earthquake is a "Grounded" move (12/08/26, user): it can't hit an Airborne target. Flags are copied from stock
 	// because `inherit` replaces the flags object rather than merging it.
@@ -453,6 +466,356 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		target: "normal",
 		type: "Fire",
 		desc: "Lowers Target's Defensive Stats by -1 Stage. Lowers User's SpAtk by -1 Stage.",
+	},
+	// ---- Design sheet "Moves", Ready: Flare Blitz through Drain Punch (12/14/26) ----
+	// "Costs 50% HP" moves lose half of max HP whether or not they land (like Mind Blown); the stat drop needs a hit.
+	flareblitz: {
+		inherit: true,
+		isNonstandard: null,
+		basePower: 120,
+		accuracy: 100,
+		pp: 10,
+		desc: "33% Recoil. 10% Burn.",
+	},
+	heavybombardment: {
+		num: 10012,
+		accuracy: 100,
+		basePower: 150,
+		category: "Physical",
+		name: "Heavy Bombardment",
+		pp: 10,
+		priority: 0,
+		flags: { contact: 1, protect: 1, mirror: 1, metronome: 1 },
+		mindBlownRecoil: true,
+		onMoveFail(target, source, move) {
+			payHP(this, source, move);
+		},
+		self: { boosts: { atk: -1 } },
+		target: "normal",
+		type: "Steel",
+		desc: "Costs 50% HP. Drop User Atk -1 Stage.",
+	},
+	gigaimpact: {
+		inherit: true,
+		isNonstandard: null,
+		basePower: 155,
+		accuracy: 100,
+		pp: 10,
+		flags: { contact: 1, protect: 1, mirror: 1, metronome: 1 },
+		mindBlownRecoil: true,
+		onMoveFail(target, source, move) {
+			payHP(this, source, move);
+		},
+		self: { boosts: { atk: -1 } },
+		desc: "Costs 50% HP. Drop User Atk -1 Stage.",
+	},
+	unstoppableforce: {
+		num: 10013,
+		accuracy: 100,
+		basePower: 150,
+		category: "Physical",
+		name: "Unstoppable Force",
+		pp: 10,
+		priority: 0,
+		flags: { contact: 1, protect: 1, mirror: 1, metronome: 1 },
+		mindBlownRecoil: true,
+		onMoveFail(target, source, move) {
+			payHP(this, source, move);
+		},
+		self: { boosts: { atk: -1 } },
+		target: "normal",
+		type: "Cosmic",
+		desc: "Costs 50% HP. Drop User Atk -1 Stage.",
+	},
+	// renamed from Steel Beam (the old entry is retired; learnsets are moved over in scripts.ts)
+	steelbeam: { inherit: true, isNonstandard: 'Past' },
+	alloybeam: {
+		num: 10014,
+		accuracy: 100,
+		basePower: 150,
+		category: "Special",
+		name: "Alloy Beam",
+		pp: 10,
+		priority: 0,
+		flags: { protect: 1, mirror: 1, metronome: 1, cannon: 1 },
+		mindBlownRecoil: true,
+		onMoveFail(target, source, move) {
+			payHP(this, source, move);
+		},
+		self: { boosts: { spa: -1 } },
+		target: "normal",
+		type: "Steel",
+		desc: "Costs 50% HP. Drop User SpAtk -1 Stage.",
+	},
+	hyperbeam: {
+		inherit: true,
+		isNonstandard: null,
+		basePower: 155,
+		accuracy: 100,
+		pp: 10,
+		flags: { protect: 1, mirror: 1, metronome: 1, cannon: 1 },
+		mindBlownRecoil: true,
+		onMoveFail(target, source, move) {
+			payHP(this, source, move);
+		},
+		self: { boosts: { spa: -1 } },
+		desc: "Costs 50% HP. Drop User SpAtk -1 Stage.",
+	},
+	blastburn: {
+		inherit: true,
+		isNonstandard: null,
+		basePower: 150,
+		accuracy: 100,
+		pp: 10,
+		flags: { protect: 1, mirror: 1, metronome: 1, cannon: 1 },
+		mindBlownRecoil: true,
+		onMoveFail(target, source, move) {
+			payHP(this, source, move);
+		},
+		self: { boosts: { spa: -1 } },
+		desc: "Costs 50% HP. Drop User SpAtk -1 Stage.",
+	},
+	hydrocannon: {
+		inherit: true,
+		isNonstandard: null,
+		basePower: 150,
+		accuracy: 100,
+		pp: 10,
+		flags: { protect: 1, mirror: 1, metronome: 1, cannon: 1 },
+		mindBlownRecoil: true,
+		onMoveFail(target, source, move) {
+			payHP(this, source, move);
+		},
+		self: { boosts: { spa: -1 } },
+		desc: "Costs 50% HP. Drop User SpAtk -1 Stage.",
+	},
+	icepunch: {
+		inherit: true,
+		isNonstandard: null,
+		basePower: 90,
+		accuracy: 100,
+		pp: 15,
+		secondary: { chance: 10, status: 'fsb' },
+		desc: "10% Frostbite.",
+	},
+	firepunch: {
+		inherit: true,
+		isNonstandard: null,
+		basePower: 90,
+		accuracy: 100,
+		pp: 15,
+		secondary: { chance: 10, status: 'brn' },
+		desc: "10% Burn.",
+	},
+	thunderpunch: {
+		inherit: true,
+		isNonstandard: null,
+		basePower: 90,
+		accuracy: 100,
+		pp: 15,
+		secondary: { chance: 10, status: 'stun' },
+		desc: "10% Stun.",
+	},
+	dizzypunch: {
+		inherit: true,
+		isNonstandard: null,
+		basePower: 65,
+		accuracy: 100,
+		pp: 15,
+		type: "Psychic",
+		secondary: { chance: 100, volatileStatus: 'confusion' },
+		desc: "100% Confusion.",
+	},
+	skyuppercut: {
+		inherit: true,
+		isNonstandard: null,
+		basePower: 105,
+		accuracy: 90,
+		pp: 10,
+		type: "Flying",
+		onHit(target) {
+			target.addVolatile('sentairborne');
+		},
+		desc: "Target becomes Airborne for 1 Turn.",
+	},
+	suckerpunch: {
+		inherit: true,
+		isNonstandard: null,
+		basePower: 70,
+		accuracy: 100,
+		pp: 10,
+		desc: "Priority +1. Fails if Target is not Attacking.",
+	},
+	bulletpunch: {
+		inherit: true,
+		isNonstandard: null,
+		basePower: 40,
+		accuracy: 100,
+		pp: 15,
+		desc: "Priority +1.",
+	},
+	surgingstrikes: {
+		inherit: true,
+		isNonstandard: null,
+		basePower: 20,
+		accuracy: 90,
+		pp: 15,
+		basePowerCallback(pokemon, target, move) {
+			return 20 * move.hit;
+		},
+		multihit: 3,
+		multiaccuracy: true,
+		willCrit: undefined,
+		desc: "Can Hit up to 3 times. Damage increases on each Hit.",
+	},
+	megapunch: {
+		inherit: true,
+		isNonstandard: null,
+		basePower: 100,
+		accuracy: 90,
+		pp: 15,
+		critRatio: 2,
+		desc: "High Crit Rate.",
+	},
+	venomouspunch: {
+		num: 10015,
+		accuracy: 100,
+		basePower: 90,
+		category: "Physical",
+		name: "Venomous Punch",
+		pp: 15,
+		priority: 0,
+		flags: { contact: 1, protect: 1, mirror: 1, metronome: 1, punch: 1 },
+		secondary: { chance: 10, status: 'psn' },
+		target: "normal",
+		type: "Poison",
+		desc: "10% Poison.",
+	},
+	flickerjab: {
+		num: 10016,
+		accuracy: 100,
+		basePower: 80,
+		category: "Physical",
+		name: "Flicker Jab",
+		pp: 15,
+		priority: 0,
+		flags: { contact: 1, mirror: 1, metronome: 1, punch: 1 },
+		onTryHit(target) {
+			// say so when it goes through a protection move
+			if (PROTECTIONS.some(id => target.volatiles[id])) this.add('-activate', target, 'Unblockable');
+		},
+		target: "normal",
+		type: "Ghost",
+		desc: "Unblockable.",
+	},
+	hammerfist: {
+		num: 10017,
+		accuracy: 90,
+		basePower: 90,
+		category: "Physical",
+		name: "Hammer Fist",
+		pp: 15,
+		priority: 0,
+		flags: { contact: 1, protect: 1, mirror: 1, metronome: 1, punch: 1 },
+		boosts: { def: -1 },
+		target: "normal",
+		type: "Fighting",
+		desc: "Drop Target Def -1 Stage.",
+	},
+	cometflurry: {
+		num: 10018,
+		accuracy: 90,
+		basePower: 20,
+		category: "Physical",
+		name: "Comet Flurry",
+		pp: 15,
+		priority: 0,
+		flags: { contact: 1, protect: 1, mirror: 1, metronome: 1, punch: 1 },
+		// "Multi-Hit" style (user, 12/14/26): each hit checks accuracy on its own
+		multihit: 5,
+		multiaccuracy: true,
+		independentHits: true,
+		target: "normal",
+		type: "Cosmic",
+		desc: "Hits up to 5 times; each Hit checks accuracy on its own.",
+	},
+	oneinchpunch: {
+		num: 10019,
+		accuracy: 70,
+		basePower: 125,
+		category: "Physical",
+		name: "One-Inch Punch",
+		pp: 10,
+		priority: 0,
+		flags: { contact: 1, protect: 1, mirror: 1, metronome: 1, punch: 1 },
+		target: "normal",
+		type: "Bug",
+		desc: "No additional effect.",
+	},
+	dragonfist: {
+		num: 10020,
+		accuracy: 85,
+		basePower: 90,
+		category: "Physical",
+		name: "Dragon Fist",
+		pp: 15,
+		priority: 0,
+		flags: { contact: 1, protect: 1, mirror: 1, metronome: 1, punch: 1 },
+		onHit(target, source, move) {
+			target.addVolatile('abilitydisable', source, move);
+		},
+		target: "normal",
+		type: "Dragon",
+		desc: "Disables Target's Abilities for 1 Turn (not Type Innates).",
+	},
+	covetedcross: {
+		num: 10021,
+		accuracy: 100,
+		basePower: 95,
+		category: "Physical",
+		name: "Coveted Cross",
+		pp: 15,
+		priority: 0,
+		flags: { contact: 1, protect: 1, mirror: 1, metronome: 1, punch: 1 },
+		target: "normal",
+		type: "Fairy",
+		desc: "No additional effect.",
+	},
+	haymaker: {
+		num: 10022,
+		accuracy: 80,
+		basePower: 105,
+		category: "Physical",
+		name: "Haymaker",
+		pp: 10,
+		priority: 0,
+		flags: { contact: 1, protect: 1, mirror: 1, metronome: 1, punch: 1 },
+		secondary: { chance: 25, status: 'stun' },
+		target: "normal",
+		type: "Grass",
+		desc: "25% Stun.",
+	},
+	shovelhook: {
+		num: 10023,
+		accuracy: 90,
+		basePower: 95,
+		category: "Physical",
+		name: "Shovel Hook",
+		pp: 15,
+		priority: 0,
+		flags: { contact: 1, protect: 1, mirror: 1, metronome: 1, punch: 1 },
+		critRatio: 2,
+		target: "normal",
+		type: "Earth",
+		desc: "High Crit Rate.",
+	},
+	drainpunch: {
+		inherit: true,
+		isNonstandard: null,
+		basePower: 75,
+		accuracy: 100,
+		pp: 15,
+		desc: "Heal for 50% damage dealt.",
 	},
 	// Two Held Items (12/13/26): descriptions say what these now do
 	thief: {

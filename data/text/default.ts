@@ -526,6 +526,19 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 	},
 
 	// misc
+	sentairborne: {
+		start: "  {POKEMON} was sent airborne!",
+		end: "  {POKEMON} came back down.",
+	},
+	helddown: {
+		activate: "  {POKEMON} was held down and couldn't be sent airborne!",
+	},
+	hitsmissed: {
+		activate: "  {NUMBER} of the hits missed!",
+	},
+	unblockable: {
+		activate: "  The attack can't be blocked! It went straight through {POKEMON}'s protection!",
+	},
 	defensepierced: {
 		activate: "  The attack pierced through {POKEMON}'s defensive boost!",
 	},

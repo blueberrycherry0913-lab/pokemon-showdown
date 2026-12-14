@@ -24,7 +24,9 @@ const EXTRA_FORME_SOURCES: { [id: string]: string } = {
 	'ability:iceface': 'iceface',
 };
 
-const RENAMED_MOVES: { [id: string]: string } = { venomousfang: 'poisonfang', psykerfang: 'psychicfangs' };
+const RENAMED_MOVES: { [id: string]: string } = {
+	venomousfang: 'poisonfang', psykerfang: 'psychicfangs', alloybeam: 'steelbeam',
+};
 
 /** Glancing Hits (12/08/26): did `target` Glance on this use of `move`? (move.glancingTargets is set in hitStepAccuracy) */
 function isGlancing(move: ActiveMove, target: Pokemon | false | null | undefined, anyTarget = false) {
@@ -219,6 +221,14 @@ export const Scripts: ModdedBattleScriptsData = {
 	// a crit doubles the chance of the move's Secondary effects (and of effects the attacker's ability adds on hit)
 	getCritEffectFactor(move, target) {
 		return target.getMoveHitData(move).crit ? 2 : 1;
+	},
+	// Multi-hit and Combo moves (12/14/26): each hit's effect chance is divided by (possible hits - 1), so a 50% effect
+	// on a 5-hit move is 12.5% per hit.
+	getEffectChanceSplit(move) {
+		// the dex entry: the active move's count may have been changed (Multi-Hit rolls, Skill Link)
+		const base = this.dex.moves.get(move.id);
+		const hits = Array.isArray(base.multihit) ? base.multihit[1] : base.multihit || 1;
+		return Math.max(1, hits - 1);
 	},
 	// Speed Ties (12/08/26): opposing moves tied on priority AND Speed no longer get a coin flip. They are tagged as one
 	// group and resolved simultaneously by the engine (sim/battle.ts: speedTieEnter / speedTieFinish): faints, pivots
@@ -492,7 +502,24 @@ export const Scripts: ModdedBattleScriptsData = {
 				} else {
 					accuracy = this.battle.runEvent('Accuracy', target, pokemon, move, accuracy);
 				}
-				const result = resolveAccuracy(this.battle, pokemon, move, accuracy);
+				// Multi-Hit style (Comet Flurry): roll every hit now; the move fails only if all of them miss. The hit loop
+				// then runs once per success and reads its results back (multiAccuracyRoll). Skill Link and Loaded Dice
+				// remove multiaccuracy, which gives one check and every hit.
+				let result: 'hit' | 'glance' | 'miss';
+				if (move.multiaccuracy && move.independentHits && typeof move.multihit === 'number') {
+					const total = move.multihit;
+					const rolls = Array.from({ length: total }, () => resolveAccuracy(this.battle, pokemon, move, accuracy));
+					move.hitRolls = rolls.filter(roll => roll !== 'miss');
+					if (move.hitRolls.length) {
+						move.multihit = move.hitRolls.length;
+						if (move.hitRolls.length < total) {
+							this.battle.add('-activate', pokemon, 'Hits Missed', `[number] ${total - move.hitRolls.length}`);
+						}
+					}
+					result = move.hitRolls[0] || 'miss';
+				} else {
+					result = resolveAccuracy(this.battle, pokemon, move, accuracy);
+				}
 				const flinched = move.category !== 'Status' && !move.ohko && !!pokemon.volatiles['flinch'];
 				if (result !== 'miss') {
 					if (result === 'glance') {
@@ -534,7 +561,8 @@ export const Scripts: ModdedBattleScriptsData = {
 		},
 		multiAccuracyRoll(pokemon, target, move, accuracy) {
 			move.glancingTargets = (move.glancingTargets || []).filter(t => t !== target);
-			const result = resolveAccuracy(this.battle, pokemon, move, accuracy);
+			// Multi-Hit style already rolled every hit
+			const result = move.hitRolls ? move.hitRolls[move.hit - 1] : resolveAccuracy(this.battle, pokemon, move, accuracy);
 			if (result === 'glance') {
 				move.glancingTargets.push(target);
 				const flinched = move.category !== 'Status' && !move.ohko && !!pokemon.volatiles['flinch'];
@@ -556,6 +584,7 @@ export const Scripts: ModdedBattleScriptsData = {
 		},
 		// Secondary effect chances: base -> all modifiers -> doubled on a critical hit / halved on a Glancing Hit (the two
 		// never happen together), capped at 100%
+		// -> divided on multi-hit moves (getEffectChanceSplit)
 		secondaries(targets, source, move, moveData, isSelf) {
 			if (!moveData.secondaries) return;
 			for (const target of targets) {
@@ -565,9 +594,11 @@ export const Scripts: ModdedBattleScriptsData = {
 				const glance = isGlancing(move, target, !!isSelf);
 				// (a self-targeted secondary counts a crit on anything the move hit)
 				const hit = isSelf ? move.hitTargets || [] : [target];
+				const split = this.battle.getEffectChanceSplit(move);
 				const critFactor = Math.max(1, ...hit.map(t => t ? this.battle.getCritEffectFactor(move, t) : 1));
 				for (const secondary of secondaries) {
-					const secondaryRoll = this.battle.random(100);
+					// a bigger die instead of a fractional chance, so 12.5% is exactly 12.5%
+					const secondaryRoll = this.battle.random(100 * split);
 					let chance = secondary.chance;
 					if (chance !== undefined) {
 						chance = Math.min(chance * critFactor, 100);
@@ -700,7 +731,8 @@ export const Scripts: ModdedBattleScriptsData = {
 		},
 		getState() {
 			if (Pokemon.prototype.isGrounded.call(this) !== true) return 'Airborne';
-			if (!this.hasAbility('airborne') || this.battle.suppressingAbility(this)) return 'Grounded';
+			const sentUp = !!this.volatiles['sentairborne'];
+			if (!sentUp && (!this.hasAbility('airborne') || this.battle.suppressingAbility(this))) return 'Grounded';
 			// the same things that force Grounded in canon's isGrounded also override the ability
 			const item = this.ignoringItem() ? '' : this.item;
 			if ('gravity' in this.battle.field.pseudoWeather || 'ingrain' in this.volatiles ||

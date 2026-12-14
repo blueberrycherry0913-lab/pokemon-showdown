@@ -443,6 +443,15 @@ export class Battle {
 	}
 
 	/**
+	 * What the chance of the move's added effects is divided by on each hit. Stock Showdown: 1 (no change). A mod can
+	 * override it (the fan game splits it on multi-hit moves).
+	 */
+	getEffectChanceSplit(move: ActiveMove) {
+		void move;
+		return 1;
+	}
+
+	/**
 	 * Chance roll for an effect the ATTACKER applies when its move hits (Poison Touch, Toxic Chain...). On a Glancing
 	 * Hit (fan game, move.glancingTargets) the chance is halved after the 100% cap. Reactions (Static, Rough Skin...)
 	 * keep using randomChance: they work normally on a glance.
@@ -451,7 +460,7 @@ export class Battle {
 		numerator = Math.min(numerator, denominator);
 		if (move.glancingTargets?.includes(target)) denominator *= 2;
 		numerator *= this.getCritEffectFactor(move, target);
-		return this.randomChance(numerator, denominator);
+		return this.randomChance(numerator, denominator * this.getEffectChanceSplit(move));
 	}
 
 	sample<T>(items: readonly T[]): T {

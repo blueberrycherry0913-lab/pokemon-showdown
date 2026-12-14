@@ -257,6 +257,8 @@ export interface MoveData extends EffectData, MoveEventMethods, HitEffect {
 	ignorePositiveDefensive?: boolean;
 	ignorePositiveEvasion?: boolean;
 	multiaccuracy?: boolean;
+	/** Fan game: with multiaccuracy, "Multi-Hit" style: every hit checks accuracy and a miss doesn't stop the rest */
+	independentHits?: boolean;
 	multihit?: number | number[];
 	multihitType?: 'parentalbond';
 	noDamageVariance?: boolean;
@@ -322,6 +324,8 @@ export interface ActiveMove extends MutableMove {
 	hitTargets?: Pokemon[];
 	/** Fan game: targets this use of the move Glanced (see the fangame mod's hitStepAccuracy) */
 	glancingTargets?: Pokemon[];
+	/** fan game Multi-Hit style: the successful accuracy rolls, one per hit */
+	hitRolls?: ('hit' | 'glance' | 'miss')[];
 	/** fan game confusion: every remaining target was missed or blocked it */
 	blockedOrMissed?: boolean;
 	ability?: Ability;

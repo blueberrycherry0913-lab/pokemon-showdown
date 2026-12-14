@@ -539,6 +539,7 @@ export const MovesText: { [id: IDEntry]: MoveText } = {
 		shortDesc: "Power is equal to the base move's Z-Power.",
 	},
 	blastburn: {
+		damage: "  {POKEMON} paid half of its HP!",
 		name: "Blast Burn",
 		desc: "If this move is successful, the user must recharge on the following turn and cannot select a move.",
 		shortDesc: "User cannot move next turn.",
@@ -2493,6 +2494,7 @@ export const MovesText: { [id: IDEntry]: MoveText } = {
 		},
 	},
 	gigaimpact: {
+		damage: "  {POKEMON} paid half of its HP!",
 		name: "Giga Impact",
 		desc: "If this move is successful, the user must recharge on the following turn and cannot select a move.",
 		shortDesc: "User cannot move next turn.",
@@ -3191,6 +3193,7 @@ export const MovesText: { [id: IDEntry]: MoveText } = {
 		},
 	},
 	hydrocannon: {
+		damage: "  {POKEMON} paid half of its HP!",
 		name: "Hydro Cannon",
 		desc: "If this move is successful, the user must recharge on the following turn and cannot select a move.",
 		shortDesc: "User cannot move next turn.",
@@ -3209,6 +3212,7 @@ export const MovesText: { [id: IDEntry]: MoveText } = {
 		shortDesc: "Power is equal to the base move's Z-Power.",
 	},
 	hyperbeam: {
+		damage: "  {POKEMON} paid half of its HP!",
 		name: "Hyper Beam",
 		desc: "If this move is successful, the user must recharge on the following turn and cannot select a move.",
 		shortDesc: "User cannot move next turn.",
@@ -7720,5 +7724,17 @@ export const MovesText: { [id: IDEntry]: MoveText } = {
 			desc: "Will always result in a critical hit.",
 			shortDesc: "Nearly always goes first. Always crits.",
 		},
+	},
+	alloybeam: {
+		name: "Alloy Beam",
+		damage: "  {POKEMON} paid half of its HP!",
+	},
+	heavybombardment: {
+		name: "Heavy Bombardment",
+		damage: "  {POKEMON} paid half of its HP!",
+	},
+	unstoppableforce: {
+		name: "Unstoppable Force",
+		damage: "  {POKEMON} paid half of its HP!",
 	},
 };
