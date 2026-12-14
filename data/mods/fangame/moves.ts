@@ -162,6 +162,37 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		type: "Normal",
 		desc: "Debug move. Curses the target. Never misses.",
 	},
+	// Bug Bite (design sheet "Copy of Moves", Ready; 12/13/26). The item eating is its Primary Effect (only something
+	// aimed at item removal, like Sticky Hold, stops it); the Flinch is its Secondary Effect. Flags copied from stock,
+	// plus `bite` (sheet tag "Biting").
+	bugbite: {
+		inherit: true,
+		basePower: 100,
+		accuracy: 90,
+		pp: 15,
+		flags: { contact: 1, protect: 1, mirror: 1, metronome: 1, bite: 1 },
+		onHit(target, source, move) {
+			const item = target.getItem();
+			const isLeftovers = item.id === 'leftovers';
+			if (!source.hp || !(item.isBerry || isLeftovers) || !target.takeItem(source)) return;
+			this.add('-enditem', target, item.name, '[from] stealeat', '[move] Bug Bite', `[of] ${source}`);
+			if (isLeftovers) {
+				// one helping of Leftovers: heal 1/16 once; the item is gone for good
+				this.heal(source.baseMaxhp / 16, source, source, item);
+				return;
+			}
+			if (this.singleEvent('Eat', item, target.itemState, source, source, move)) {
+				this.runEvent('EatItem', source, source, move, item);
+				if (item.id === 'leppaberry') target.staleness = 'external';
+			}
+			if (item.onEat) source.ateBerry = true;
+		},
+		secondary: {
+			chance: 10,
+			volatileStatus: 'flinch',
+		},
+		desc: "Uses Target's Berry or Leftovers Held Item. 10% Flinch.",
+	},
 	fakeout: {
 		inherit: true,
 		secondary: {
