@@ -437,6 +437,23 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		type: "Fairy",
 		desc: "50% Charm. 10% Flinch.",
 	},
+	// Armor Piercer (design sheet "Moves", Ready; 12/14/26). The first Piercing move: it ignores the target's defensive
+	// boosts. All three stat drops are Primary Effects.
+	armorpiercer: {
+		num: 10011,
+		accuracy: 90,
+		basePower: 70,
+		category: "Special",
+		name: "Armor Piercer",
+		pp: 15,
+		priority: 0,
+		flags: { protect: 1, mirror: 1, metronome: 1, cannon: 1, piercing: 1, projectile: 1 },
+		boosts: { def: -1, spd: -1 },
+		self: { boosts: { spa: -1 } },
+		target: "normal",
+		type: "Fire",
+		desc: "Lowers Target's Defensive Stats by -1 Stage. Lowers User's SpAtk by -1 Stage.",
+	},
 	// Two Held Items (12/13/26): descriptions say what these now do
 	thief: {
 		inherit: true,
