@@ -44,6 +44,37 @@ function burnHalves(pokemon: Pokemon, move: ActiveMove) {
 }
 
 export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDataTable = {
+	// Confusion (12/13/26): no more self-hits. While confused, every attack recoils 25% of the damage it dealt
+	// (applyRecoilDamage in scripts.ts), and an attack that misses or is blocked crashes for 25% of the user's max HP
+	// (confusionCrash in scripts.ts). Lasts a set 3 of the Pokemon's turns.
+	confusion: {
+		inherit: true,
+		onStart(target, source, sourceEffect) {
+			if (sourceEffect?.id === 'lockedmove') {
+				this.add('-start', target, 'confusion', '[fatigue]');
+			} else if (sourceEffect?.effectType === 'Ability') {
+				this.add('-start', target, 'confusion', '[from] ability: ' + sourceEffect.name, `[of] ${source}`);
+			} else {
+				this.add('-start', target, 'confusion');
+			}
+			// counted down before each move: 3 confused moves, then it snaps out as the 4th begins
+			this.effectState.time = 4;
+		},
+		onBeforeMove(pokemon) {
+			pokemon.volatiles['confusion'].time--;
+			if (!pokemon.volatiles['confusion'].time) {
+				pokemon.removeVolatile('confusion');
+				return;
+			}
+			this.add('-activate', pokemon, 'confusion');
+			// only a move started while confused recoils, not one that gets its user confused part-way through
+			this.effectState.acting = true;
+		},
+	},
+	// only the log source of confusion's crash damage
+	confusioncrash: {
+		name: 'Confusion Crash',
+	},
 	psn: {
 		inherit: true,
 		onResidual(pokemon) {

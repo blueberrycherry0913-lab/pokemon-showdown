@@ -320,7 +320,7 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 		activate: "  {POKEMON} takes extra damage because it is poisoned!",
 	},
 	fullhands: {
-		activate: "  [POKEMON]'s hands are full, so it can't take another item!",
+		activate: "  {POKEMON}'s hands are full, so it can't take another item!",
 	},
 	toxicamplified: {
 		activate: "  {POKEMON} takes much more damage because it is badly poisoned!",
@@ -526,6 +526,9 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 	},
 
 	// misc
+	confusioncrash: {
+		damage: "  {POKEMON} kept going and crashed in its confusion!",
+	},
 	crash: {
 		damage: "  {POKEMON} kept going and crashed!",
 	},

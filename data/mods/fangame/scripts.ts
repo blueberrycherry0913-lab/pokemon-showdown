@@ -208,6 +208,23 @@ function wrapHandler(entry: any, event: string, wrapper: (original: () => any, a
 	};
 }
 
+/**
+ * Confusion (12/13/26): a confused Pokemon's attack that misses or is blocked (protection, immunity, a move-blocking
+ * ability or weather) costs it 25% of its max HP. A plain failure doesn't, and status moves are untouched.
+ */
+function confusionCrash(battle: Battle, pokemon: Pokemon, move: ActiveMove) {
+	if (move.category === 'Status') return;
+	if (!pokemon.hp || !pokemon.volatiles['confusion']?.acting || move.hasBounced) return;
+	if (pokemon.hasAbility('magicguard')) {
+		battle.add('-activate', pokemon, 'ability: Magic Guard');
+		return;
+	}
+	const hpBefore = pokemon.hp;
+	const amount = battle.clampIntRange(Math.round(pokemon.baseMaxhp / 4), 1);
+	battle.damage(amount, pokemon, pokemon, battle.dex.conditions.get('confusioncrash'));
+	battle.runEvent('EmergencyExit', pokemon, pokemon, undefined, hpBefore);
+}
+
 export const Scripts: ModdedBattleScriptsData = {
 	// Stat Stages (12/11/26): every stage is worth +0.25x (a drop is the reciprocal) and the cap is 8 stages, so +8 is
 	// 3x and -8 is 1/3x. Applies to Atk/Def/SpA/SpD/Spe only.
@@ -219,6 +236,14 @@ export const Scripts: ModdedBattleScriptsData = {
 			for (const pokemon of this.getAllActive()) promoteItem(pokemon);
 		}
 		return Battle.prototype.eachEvent.call(this, eventid, effect, relayVar);
+	},
+	// move-blocking abilities and weathers (Queenly Majesty, Damp...) stop a move here, before it can hit anything
+	runEvent(eventid, target, source, sourceEffect, relayVar, onEffect, fastExit) {
+		const result = Battle.prototype.runEvent.call(
+			this, eventid, target, source, sourceEffect, relayVar, onEffect, fastExit
+		);
+		if (eventid === 'TryMove' && !result) confusionCrash(this, target as Pokemon, sourceEffect as ActiveMove);
+		return result;
 	},
 	getStageLimit(stat) {
 		return stat === 'accuracy' || stat === 'evasion' ? 6 : 8;
@@ -392,6 +417,21 @@ export const Scripts: ModdedBattleScriptsData = {
 	actions: {
 		// keep every Champions change
 		...ChampionsScripts.actions,
+		/** Confusion (12/13/26): 25% of the damage dealt comes back as recoil, on top of any recoil the move has */
+		applyRecoilDamage(damageDealt, move, pokemon) {
+			const own = Object.getPrototypeOf(this).applyRecoilDamage.call(this, damageDealt, move, pokemon) as number | null;
+			if (!damageDealt || !pokemon.hp || !pokemon.volatiles['confusion']?.acting) return own;
+			const blocker = ['rockhead', 'magicguard'].find(id => pokemon.hasAbility(id));
+			if (blocker) {
+				this.battle.add('-activate', pokemon, `ability: ${this.dex.abilities.get(blocker).name}`);
+				return own;
+			}
+			const amount = this.battle.clampIntRange(Math.round(damageDealt / 4), 1);
+			const hpBefore = pokemon.hp;
+			this.battle.damage(amount, pokemon, pokemon, 'recoil');
+			this.battle.runEvent('EmergencyExit', pokemon, pokemon, undefined, hpBefore);
+			return (own || 0) + amount;
+		},
 		/**
 		 * Accuracy with Glancing Hits (12/08/26, design sheet 5.5). Damaging moves get up to two rolls at the same final
 		 * accuracy: the first is a normal hit, the second is a Glancing Hit, both failing is a miss. Status moves and OHKO
@@ -782,5 +822,32 @@ export const Scripts: ModdedBattleScriptsData = {
 			}
 		}
 		return hitResults;
+	};
+}
+
+// Confusion's crash damage (12/13/26): note when a hit step (semi-invulnerability, protection, immunities, accuracy)
+// knocks out every remaining target, then charge the crash once the move is over.
+{
+	const actions = Scripts.actions! as any;
+	const steps = [
+		'hitStepInvulnerabilityEvent', 'hitStepTryHitEvent', 'hitStepTypeImmunity', 'hitStepTryImmunity',
+		'hitStepAccuracy',
+	];
+	for (const name of steps) {
+		const step = actions[name] || (BattleActions.prototype as any)[name];
+		actions[name] = function (this: BattleActions, targets: Pokemon[], pokemon: Pokemon, move: ActiveMove) {
+			const results = step.call(this, targets, pokemon, move);
+			if (results && targets.every((target, i) => !results[i] && results[i] !== 0)) move.blockedOrMissed = true;
+			return results;
+		};
+	}
+	const trySpreadMoveHit = actions.trySpreadMoveHit || BattleActions.prototype.trySpreadMoveHit;
+	actions.trySpreadMoveHit = function (
+		this: BattleActions, targets: Pokemon[], pokemon: Pokemon, move: ActiveMove, notActive?: boolean
+	) {
+		move.blockedOrMissed = false;
+		const result = trySpreadMoveHit.call(this, targets, pokemon, move, notActive);
+		if (!result && move.blockedOrMissed) confusionCrash(this.battle, pokemon, move);
+		return result;
 	};
 }

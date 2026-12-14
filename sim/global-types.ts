@@ -411,6 +411,10 @@ interface ModdedBattleScriptsData extends Partial<BattleScriptsData> {
 	getActionSpeed?: (this: Battle, action: AnyObject) => void;
 	resolveSpeedTie?: (this: Battle, list: AnyObject[], start: number, end: number) => void;
 	eachEvent?: (this: Battle, eventid: string, effect?: Effect | null, relayVar?: boolean) => void;
+	runEvent?: (
+		this: Battle, eventid: string, target?: any, source?: any, sourceEffect?: Effect | null, relayVar?: any,
+		onEffect?: boolean, fastExit?: boolean
+	) => any;
 	getStageLimit?: (this: Battle, stat: BoostID) => number;
 	getStageFactor?: (this: Battle, steps: number) => number;
 	init?: (this: ModdedDex) => void;

@@ -698,7 +698,7 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		// Recoil: recoil moves (and Struggle); Crashing: High Jump Kick-style crash damage. Reads out when it halves.
 		onDamage(damage, target, source, effect) {
 			const crash = effect?.effectType === 'Move' && !!(effect as ActiveMove).hasCrashDamage;
-			if (!['recoil', 'strugglerecoil'].includes(effect?.id) && !crash) return;
+			if (!['recoil', 'strugglerecoil', 'confusioncrash'].includes(effect?.id) && !crash) return;
 			this.add('-activate', target, 'ability: Limber');
 			return Math.max(1, Math.floor(damage / 2));
 		},
