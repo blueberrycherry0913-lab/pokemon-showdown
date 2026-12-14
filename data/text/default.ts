@@ -526,6 +526,12 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 	},
 
 	// misc
+	defensepierced: {
+		activate: "  The attack pierced through {POKEMON}'s defensive boost!",
+	},
+	defensehalfpierced: {
+		activate: "  The critical hit cut through half of {POKEMON}'s defensive boost!",
+	},
 	abilitydisable: {
 		start: "  {POKEMON}'s abilities were disabled! (Its Type Innates still work.)",
 		end: "  {POKEMON}'s abilities returned!",

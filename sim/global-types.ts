@@ -420,6 +420,10 @@ interface ModdedBattleScriptsData extends Partial<BattleScriptsData> {
 	) => any;
 	getStageLimit?: (this: Battle, stat: BoostID) => number;
 	getStageFactor?: (this: Battle, steps: number) => number;
+	getDefenseBoostAgainst?: (
+		this: Battle, stages: number, move: ActiveMove, crit: boolean, target: Pokemon, suppressMessages?: boolean
+	) => number;
+	getCritEffectFactor?: (this: Battle, move: ActiveMove, target: Pokemon) => number;
 	init?: (this: ModdedDex) => void;
 	maybeTriggerEndlessBattleClause?: (
 		this: Battle, trappedBySide: boolean[], stalenessBySide: ('internal' | 'external' | undefined)[]

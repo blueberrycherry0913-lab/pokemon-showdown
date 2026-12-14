@@ -1751,14 +1751,9 @@ export class BattleActions {
 		let defBoosts = defender.boosts[defenseStat];
 
 		let ignoreNegativeOffensive = !!move.ignoreNegativeOffensive;
-		let ignorePositiveDefensive = !!move.ignorePositiveDefensive;
-
-		if (moveHit.crit) {
-			ignoreNegativeOffensive = true;
-			ignorePositiveDefensive = true;
-		}
+		if (moveHit.crit) ignoreNegativeOffensive = true;
 		const ignoreOffensive = !!(move.ignoreOffensive || (ignoreNegativeOffensive && atkBoosts < 0));
-		const ignoreDefensive = !!(move.ignoreDefensive || (ignorePositiveDefensive && defBoosts > 0));
+		const ignoreDefensive = !!move.ignoreDefensive;
 
 		if (ignoreOffensive) {
 			this.battle.debug('Negating (sp)atk boost/penalty.');
@@ -1767,6 +1762,9 @@ export class BattleActions {
 		if (ignoreDefensive) {
 			this.battle.debug('Negating (sp)def boost/penalty.');
 			defBoosts = 0;
+		} else if (defBoosts > 0) {
+			// how much of the boost critical hits and piercing moves get through (a mod can change it)
+			defBoosts = this.battle.getDefenseBoostAgainst(defBoosts, move, moveHit.crit, target, suppressMessages);
 		}
 
 		let attack = attacker.calculateStat(attackStat, atkBoosts, 1, source);

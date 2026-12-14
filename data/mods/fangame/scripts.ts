@@ -205,6 +205,21 @@ export const Scripts: ModdedBattleScriptsData = {
 	getStageFactor(steps) {
 		return 1 + steps / 4;
 	},
+	// Critical Hits and Piercing (12/14/26). A crit gets through only HALF of the target's positive Def / SpD stages
+	// (+4 acts as +2; an odd boost keeps the exact half, +3 acts as +1.5). Piercing moves (flags.piercing) get through
+	// all of them. Drops still apply to both.
+	getDefenseBoostAgainst(stages, move, crit, target, suppressMessages) {
+		const piercing = !!move.flags['piercing'] || !!move.ignorePositiveDefensive;
+		if (!piercing && !crit) return stages;
+		if (!suppressMessages && (move.hit || 1) <= 1) {
+			this.add('-activate', target, piercing ? 'Defense Pierced' : 'Defense Half Pierced');
+		}
+		return piercing ? 0 : stages / 2;
+	},
+	// a crit doubles the chance of the move's Secondary effects (and of effects the attacker's ability adds on hit)
+	getCritEffectFactor(move, target) {
+		return target.getMoveHitData(move).crit ? 2 : 1;
+	},
 	// Speed Ties (12/08/26): opposing moves tied on priority AND Speed no longer get a coin flip. They are tagged as one
 	// group and resolved simultaneously by the engine (sim/battle.ts: speedTieEnter / speedTieFinish): faints, pivots
 	// and phazing wait until every tied move has been used, the logs are interleaved so the client plays them together,
@@ -539,7 +554,8 @@ export const Scripts: ModdedBattleScriptsData = {
 			if (typeof damage !== 'number' || damage <= 0) return damage;
 			return Math.max(1, this.battle.modify(damage, 0.5));
 		},
-		// Secondary effect chances: base -> all modifiers -> capped at 100% -> halved on a Glancing Hit
+		// Secondary effect chances: base -> all modifiers -> doubled on a critical hit / halved on a Glancing Hit (the two
+		// never happen together), capped at 100%
 		secondaries(targets, source, move, moveData, isSelf) {
 			if (!moveData.secondaries) return;
 			for (const target of targets) {
@@ -547,11 +563,14 @@ export const Scripts: ModdedBattleScriptsData = {
 				const secondaries: NonNullable<ActiveMove['secondaries']> =
 					this.battle.runEvent('ModifySecondaries', target, source, moveData, moveData.secondaries.slice());
 				const glance = isGlancing(move, target, !!isSelf);
+				// (a self-targeted secondary counts a crit on anything the move hit)
+				const hit = isSelf ? move.hitTargets || [] : [target];
+				const critFactor = Math.max(1, ...hit.map(t => t ? this.battle.getCritEffectFactor(move, t) : 1));
 				for (const secondary of secondaries) {
 					const secondaryRoll = this.battle.random(100);
 					let chance = secondary.chance;
 					if (chance !== undefined) {
-						chance = Math.min(chance, 100);
+						chance = Math.min(chance * critFactor, 100);
 						if (glance) chance /= 2;
 					}
 					if (chance === undefined || secondaryRoll < chance) {
