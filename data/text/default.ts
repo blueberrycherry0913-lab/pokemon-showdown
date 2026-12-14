@@ -319,6 +319,9 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 	poisonamplified: {
 		activate: "  {POKEMON} takes extra damage because it is poisoned!",
 	},
+	fullhands: {
+		activate: "  [POKEMON]'s hands are full, so it can't take another item!",
+	},
 	toxicamplified: {
 		activate: "  {POKEMON} takes much more damage because it is badly poisoned!",
 	},

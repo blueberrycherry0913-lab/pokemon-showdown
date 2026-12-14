@@ -21,6 +21,7 @@
 import { Battle } from '../../../sim/battle';
 import { BattleActions } from '../../../sim/battle-actions';
 import { Pokemon } from '../../../sim/pokemon';
+import { toID } from '../../../sim/dex-data';
 import { Scripts as ChampionsScripts } from '../champions/scripts';
 import { Scripts as PokebilitiesScripts } from '../pokebilities/scripts';
 import { Abilities as PokebilitiesAbilities } from '../pokebilities/abilities';
@@ -115,11 +116,110 @@ const STATUS_ESCALATORS = [
 	{ ability: 'systemshocker', name: 'System Shocker', from: 'stun', to: 'par' },
 ];
 
+/*
+ * Two Held Items (12/13/26; cleaned-up version of the archived two-item system).
+ * A Pokemon can hold two items at once, but only ever starts with one: the second is gained in battle (Thief, Covet,
+ * Pickpocket, Magician, Bestow, ...). Both work.
+ * - `pokemon.item` is always the LAST-ACQUIRED item, so all stock item code (Trick, Thief, Fling...) acts on it.
+ * - The other one is `pokemon.m.item2`; while active it is an `item:<id>` volatile (like the innate abilities), so
+ *   the engine runs its handlers with no changes to sim/.
+ * - To act on the second item, the two are swapped, the stock code runs, and they are swapped back.
+ */
+function secondItem(pokemon: Pokemon): ID {
+	return (pokemon.m.item2 as ID) || '';
+}
+
+function setSecondItem(pokemon: Pokemon, id: ID, state?: EffectState) {
+	const old = secondItem(pokemon);
+	if (old) delete pokemon.volatiles['item:' + old];
+	pokemon.m.item2 = id;
+	if (!id || !pokemon.isActive) return;
+	const volatile = state || pokemon.battle.initEffectState({ id: 'item:' + id, target: pokemon });
+	volatile.id = 'item:' + id;
+	pokemon.volatiles['item:' + id] = volatile;
+}
+
+function swapHeldItems(pokemon: Pokemon) {
+	const front = pokemon.item;
+	const back = secondItem(pokemon);
+	const backState = back ? pokemon.volatiles['item:' + back] : undefined;
+	setSecondItem(pokemon, front, front ? pokemon.itemState : undefined);
+	pokemon.item = back;
+	pokemon.itemState = backState || pokemon.battle.initEffectState({ id: back, target: pokemon });
+	pokemon.itemState.id = back;
+}
+
+/** Runs `action` with the second item in front, if the front one doesn't match and the second does */
+function withItem<T>(pokemon: Pokemon, matches: (item: Item) => boolean, action: () => T): T {
+	const back = secondItem(pokemon);
+	const items = pokemon.battle.dex.items;
+	if (!back || (pokemon.item && matches(pokemon.getItem())) || !matches(items.getByID(back))) return action();
+	swapHeldItems(pokemon);
+	const result = action();
+	swapHeldItems(pokemon);
+	return result;
+}
+
+/** A Pokemon left with only its second item holds it as its normal item */
+function promoteItem(pokemon: Pokemon) {
+	if (!pokemon.item && secondItem(pokemon)) swapHeldItems(pokemon);
+}
+
+/**
+ * Runs `action` (a steal, gift or restore written for one item slot) so that a Pokemon holding one item counts as
+ * having room. Mega Stones and Z-Crystals stay in front. `other` is who the item would come from, for the readout.
+ */
+function gainingItem<T>(pokemon: Pokemon, action: () => T, other?: Pokemon): T {
+	promoteItem(pokemon);
+	if (secondItem(pokemon) && other && other !== pokemon && other.item) {
+		pokemon.battle.add('-activate', pokemon, 'Full Hands');
+	}
+	if (!pokemon.item || secondItem(pokemon)) return action();
+	swapHeldItems(pokemon);
+	const result = action();
+	if (!pokemon.item) {
+		swapHeldItems(pokemon);
+		return result;
+	}
+	// tells the client that the item it held before is still held
+	pokemon.battle.add('-hold2', pokemon);
+	const older = pokemon.battle.dex.items.getByID(secondItem(pokemon));
+	if (older.megaStone || older.zMove) swapHeldItems(pokemon);
+	return result;
+}
+
+/** Whether the effect running right now belongs to this Pokemon's second item */
+function isSecondItemFiring(pokemon: Pokemon) {
+	const back = secondItem(pokemon);
+	return !!back && pokemon.battle.effectState === pokemon.volatiles['item:' + back];
+}
+
+const isBerry = (item: Item) => item.isBerry;
+const isFood = (item: Item) => item.isBerry || item.id === 'leftovers';
+const isChoice = (item: Item) => !!item.isChoice;
+const isKnockable = (item: Item) => item.exists && !item.megaStone && !item.zMove;
+
+/** Wraps the data entry's handler `event` (if it has one) in `wrapper` */
+function wrapHandler(entry: any, event: string, wrapper: (original: () => any, args: any[], battle: Battle) => any) {
+	const original = entry?.[event];
+	if (!original) return;
+	entry[event] = function (this: Battle, ...args: any[]) {
+		return wrapper(() => original.apply(this, args), args, this);
+	};
+}
+
 export const Scripts: ModdedBattleScriptsData = {
 	// Stat Stages (12/11/26): every stage is worth +0.25x (a drop is the reciprocal) and the cap is 8 stages, so +8 is
 	// 3x and -8 is 1/3x. Applies to Atk/Def/SpA/SpD/Spe only.
 	// TODO (user, 12/11/26): Accuracy and Evasion are temporarily back on the stock rules (6 stages max, +1/3 per
 	// stage). They still need to be reworked to the new system; when they are, return them here and in hitStepAccuracy.
+	// A Pokemon whose front item was used up or removed holds the second one normally from the next update on
+	eachEvent(eventid, effect, relayVar) {
+		if (eventid === 'Update') {
+			for (const pokemon of this.getAllActive()) promoteItem(pokemon);
+		}
+		return Battle.prototype.eachEvent.call(this, eventid, effect, relayVar);
+	},
 	getStageLimit(stat) {
 		return stat === 'accuracy' || stat === 'evasion' ? 6 : 8;
 	},
@@ -147,6 +247,40 @@ export const Scripts: ModdedBattleScriptsData = {
 	inherit: 'champions',
 
 	init() {
+		// Two Held Items: the steals, gifts and restores treat one held item as "room for another", and the effects that
+		// look for a particular item also look at the second one. The handlers themselves are stock.
+		const moveData = (id: string) => this.modData('Moves', id);
+		const abilityData = (id: string) => this.modData('Abilities', id);
+		for (const id of ['thief', 'covet']) {
+			wrapHandler(moveData(id), 'onAfterHit', (run, [target, source]) => gainingItem(source, run, target));
+		}
+		wrapHandler(moveData('bestow'), 'onHit', (run, [target, source]) => gainingItem(target, run, source));
+		wrapHandler(moveData('recycle'), 'onHit', (run, [pokemon]) => gainingItem(pokemon, run));
+		wrapHandler(abilityData('pickpocket'), 'onAfterMoveSecondary',
+			(run, [target, source]) => gainingItem(target, run, source));
+		wrapHandler(abilityData('magician'), 'onAfterMoveSecondarySelf',
+			(run, [source, target]) => gainingItem(source, run, target));
+		wrapHandler(abilityData('harvest'), 'onResidual', (run, [pokemon]) => gainingItem(pokemon, run));
+		wrapHandler(abilityData('pickup'), 'onResidual', (run, [pokemon]) => gainingItem(pokemon, run));
+		wrapHandler(abilityData('symbiosis'), 'onAllyAfterUseItem', (run, [item, pokemon]) => gainingItem(pokemon, run));
+		// Knock Off removes both items
+		wrapHandler(moveData('knockoff'), 'onBasePower',
+			(run, [basePower, source, target]) => withItem(target, isKnockable, run));
+		wrapHandler(moveData('knockoff'), 'onAfterHit', (run, [target]) => {
+			run();
+			promoteItem(target);
+			if (target.item) run();
+		});
+		wrapHandler(moveData('bugbite'), 'onHit', (run, [target]) => withItem(target, isFood, run));
+		for (const event of ['onTry', 'onHit']) {
+			wrapHandler(moveData('stuffcheeks'), event, (run, args, battle) =>
+				withItem(event === 'onTry' ? args[0] : args[0] || battle.effectState.target, isBerry, run));
+		}
+		for (const event of ['onBeforeMove', 'onDisableMove']) {
+			wrapHandler(this.modData('Conditions', 'choicelock'), event,
+				(run, [pokemon]) => withItem(pokemon, isChoice, run));
+		}
+
 		// TESTER (12/07/26) learns every move that exists in this mod, so new custom moves are picked up automatically
 		const testerLearnset: NonNullable<import('../../../sim/dex-species').LearnsetData['learnset']> = {};
 		for (const id in this.data.Moves) testerLearnset[id as ID] = ['9M'];
@@ -402,6 +536,48 @@ export const Scripts: ModdedBattleScriptsData = {
 	pokemon: {
 		// keep every Champions change (targeting, speed, forme change, volatile clearing)
 		...ChampionsScripts.pokemon,
+		// Two Held Items: eating/using/taking acts on the item whose effect is running
+		eatItem(force, source, sourceEffect) {
+			const back = secondItem(this);
+			const fromSecond = isSecondItemFiring(this);
+			// moves that eat (Teatime, Stuff Cheeks) take the Berry even when it is the second item
+			const forBerry = !!back && !this.getItem().isBerry && this.battle.dex.items.getByID(back).isBerry &&
+				(sourceEffect || this.battle.effect)?.effectType !== 'Item';
+			if (!fromSecond && !forBerry) return Pokemon.prototype.eatItem.call(this, force, source, sourceEffect);
+			if (fromSecond) sourceEffect = this.battle.dex.items.getByID(back);
+			swapHeldItems(this);
+			const result = Pokemon.prototype.eatItem.call(this, force, source, sourceEffect);
+			swapHeldItems(this);
+			return result;
+		},
+		useItem(source, sourceEffect) {
+			if (!isSecondItemFiring(this)) return Pokemon.prototype.useItem.call(this, source, sourceEffect);
+			const item = this.battle.dex.items.getByID(secondItem(this));
+			swapHeldItems(this);
+			const result = Pokemon.prototype.useItem.call(this, source, item);
+			swapHeldItems(this);
+			return result;
+		},
+		takeItem(source) {
+			const fromSecond = isSecondItemFiring(this);
+			if (fromSecond) swapHeldItems(this);
+			else promoteItem(this);
+			const result = Pokemon.prototype.takeItem.call(this, source);
+			if (fromSecond) swapHeldItems(this);
+			// stock returns undefined when there is nothing to take
+			return result!;
+		},
+		hasItem(item) {
+			const ids = Array.isArray(item) ? item.map(toID) : [toID(item)];
+			const back = secondItem(this);
+			if (!ids.includes(this.item) && !(back && ids.includes(back))) return false;
+			return !this.ignoringItem();
+		},
+		getSwitchRequestData(forAlly) {
+			const entry = Pokemon.prototype.getSwitchRequestData.call(this, forAlly);
+			if (secondItem(this)) entry.item2 = secondItem(this);
+			return entry;
+		},
 		// Pokebilities' version, except a Pokemon with Neutralizing Gas as an extra ability is
 		// never suppressed by its own gas (same as when it's the main ability)
 		ignoringAbility() {

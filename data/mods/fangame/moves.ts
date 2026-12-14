@@ -193,6 +193,35 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		},
 		desc: "Uses Target's Berry or Leftovers Held Item. 10% Flinch.",
 	},
+	// Two Held Items (12/13/26): descriptions say what these now do
+	thief: {
+		inherit: true,
+		desc: "Steals the target's last-acquired item if the user has room. A Pokemon can hold two items.",
+	},
+	covet: {
+		inherit: true,
+		desc: "Steals the target's last-acquired item if the user has room. A Pokemon can hold two items.",
+	},
+	bestow: {
+		inherit: true,
+		desc: "Gives the user's last-acquired item to the target if it has room. A Pokemon can hold two items.",
+	},
+	knockoff: {
+		inherit: true,
+		desc: "1.5x power if the target holds an item. Removes all of the target's items.",
+	},
+	trick: {
+		inherit: true,
+		desc: "User swaps its last-acquired item with the target's last-acquired item.",
+	},
+	switcheroo: {
+		inherit: true,
+		desc: "User swaps its last-acquired item with the target's last-acquired item.",
+	},
+	fling: {
+		inherit: true,
+		desc: "Flings the user's last-acquired item at the target. Power and effect depend on the item.",
+	},
 	fakeout: {
 		inherit: true,
 		secondary: {

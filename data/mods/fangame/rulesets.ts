@@ -1,6 +1,29 @@
 /** Water Type purge: a severe status steps down to this one (anything else is cured) */
 const WATER_PURGE_STEPS: { [status: string]: string } = { tox: 'psn', scr: 'brn', frz: 'fsb', par: 'stun', cur: 'spt' };
 export const Rulesets: import('../../../sim/dex-formats').ModdedFormatDataTable = {
+	twohelditems: {
+		effectType: 'Rule',
+		name: 'Two Held Items',
+		desc: "Fan game: a Pok&eacute;mon can hold a second item, gained during battle. Both work.",
+		onBegin() {
+			this.add('rule', 'Two Held Items: a Pokémon can gain a second held item during battle');
+		},
+		// the second item (data/mods/fangame/scripts.ts) is a volatile while its holder is active
+		onBeforeSwitchIn(pokemon) {
+			const id = pokemon.m.item2 as ID;
+			if (!id) return;
+			const effect = 'item:' + id;
+			pokemon.volatiles[effect] = this.initEffectState({ id: effect, target: pokemon });
+		},
+		onSwitchIn(pokemon) {
+			const effect = 'item:' + (pokemon.m.item2 as ID);
+			if (!pokemon.volatiles[effect] || pokemon.ignoringItem()) return;
+			this.singleEvent('Start', this.dex.conditions.getByID(effect as ID), pokemon.volatiles[effect], pokemon);
+		},
+		onSwitchOut(pokemon) {
+			delete pokemon.volatiles['item:' + (pokemon.m.item2 as ID)];
+		},
+	},
 	allabilitiesactive: {
 		effectType: 'Rule',
 		name: 'All Abilities Active',

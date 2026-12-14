@@ -83,6 +83,8 @@ export interface PokemonSwitchRequestData {
 	/** Permanent ability (the one applied on switch-in). */
 	baseAbility: ID;
 	item: ID;
+	/** Second held item (fan game Two Held Items), only present while two are held */
+	item2?: ID;
 	pokeball: ID;
 	/** Current ability. Only sent in Gen 7+. */
 	ability?: ID;

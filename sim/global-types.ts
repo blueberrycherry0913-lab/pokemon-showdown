@@ -329,6 +329,7 @@ interface ModdedBattlePokemon {
 	getMoveTargets?: (this: Pokemon, move: ActiveMove, target: Pokemon) => {
 		targets: Pokemon[], pressureTargets: Pokemon[],
 	};
+	getSwitchRequestData?: (this: Pokemon, forAlly?: boolean) => import('./side').PokemonSwitchRequestData;
 	getStat?: (
 		this: Pokemon, statName: StatIDExceptHP, unboosted?: boolean, unmodified?: boolean, fastReturn?: boolean
 	) => number;
@@ -409,6 +410,7 @@ interface ModdedBattleScriptsData extends Partial<BattleScriptsData> {
 	debug?: (this: Battle, activity: string) => void;
 	getActionSpeed?: (this: Battle, action: AnyObject) => void;
 	resolveSpeedTie?: (this: Battle, list: AnyObject[], start: number, end: number) => void;
+	eachEvent?: (this: Battle, eventid: string, effect?: Effect | null, relayVar?: boolean) => void;
 	getStageLimit?: (this: Battle, stat: BoostID) => number;
 	getStageFactor?: (this: Battle, steps: number) => number;
 	init?: (this: ModdedDex) => void;
