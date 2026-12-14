@@ -193,6 +193,24 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		},
 		desc: "Uses Target's Berry or Leftovers Held Item. 10% Flinch.",
 	},
+	// Love Bite (design sheet "Moves", Ready; 12/14/26). Both effects are Secondary.
+	lovebite: {
+		num: 10001,
+		accuracy: 90,
+		basePower: 60,
+		category: "Physical",
+		name: "Love Bite",
+		pp: 15,
+		priority: 0,
+		flags: { contact: 1, protect: 1, mirror: 1, metronome: 1, bite: 1 },
+		secondaries: [
+			{ chance: 50, volatileStatus: 'charm' },
+			{ chance: 10, volatileStatus: 'flinch' },
+		],
+		target: "normal",
+		type: "Fairy",
+		desc: "50% Charm. 10% Flinch.",
+	},
 	// Two Held Items (12/13/26): descriptions say what these now do
 	thief: {
 		inherit: true,

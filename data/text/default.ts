@@ -528,8 +528,10 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 	// misc
 	charm: {
 		start: "  {POKEMON} was charmed by {SOURCE}!",
-		alreadyStarted: "  {POKEMON} is already charmed!",
 		end: "  {POKEMON} is no longer charmed!",
+	},
+	alreadycharmed: {
+		activate: "  {POKEMON} is already charmed!",
 	},
 	charmreduction: {
 		activate: "  {POKEMON}'s Charm cut its damage to its charmer by 75%!",

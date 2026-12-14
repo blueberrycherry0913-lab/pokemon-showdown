@@ -472,6 +472,11 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 			this.effectState.time = 4;
 			this.add('-start', target, 'Charm', `[of] ${source}`);
 		},
+		onRestart(target) {
+			// the first charmer keeps it
+			this.add('-activate', target, 'Already Charmed');
+			return false;
+		},
 		onEnd(target) {
 			this.add('-end', target, 'Charm');
 		},
