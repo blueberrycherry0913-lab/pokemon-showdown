@@ -439,8 +439,8 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		flags: {},
 		rating: 2.5,
 	},
-	// Type Abilities (12/09/26): every Pokemon of a type has that type's ability just for being that type. These are not
-	// slotted on species: the behavior is in scripts.ts (Fire, Grass) and the "Type Abilities" rule (Water). The entries
+	// Type Innates (12/09/26): every Pokemon of a type has that type's ability just for being that type. These are not
+	// slotted on species: the behavior is in scripts.ts (Fire, Grass) and the "Type Innates" rule (Water). The entries
 	// exist for the readout (header + short description), the Pokedex description and the pop-up category.
 	firetype: {
 		num: 10015,
@@ -469,7 +469,7 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		flags: {},
 		rating: 0,
 	},
-	// Type Abilities batch 2 (12/09/26): Ghost, Ice, Bug
+	// Type Innates batch 2 (12/09/26): Ghost, Ice, Bug
 	ghosttype: {
 		num: 10018,
 		name: "Ghost Type",

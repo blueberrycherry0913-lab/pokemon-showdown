@@ -526,6 +526,10 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 	},
 
 	// misc
+	abilitydisable: {
+		start: "  {POKEMON}'s abilities were disabled! (Its Type Innates still work.)",
+		end: "  {POKEMON}'s abilities returned!",
+	},
 	charm: {
 		start: "  {POKEMON} was charmed by {SOURCE}!",
 		end: "  {POKEMON} is no longer charmed!",

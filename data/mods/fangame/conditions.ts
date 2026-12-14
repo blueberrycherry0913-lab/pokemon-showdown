@@ -71,6 +71,32 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 			this.effectState.acting = true;
 		},
 	},
+	// Dragon Maw (12/14/26): every ability is off for this turn and the next (Type Innates aren't abilities, so they
+	// keep working). The suppression itself is in ignoringAbility (scripts.ts).
+	abilitydisable: {
+		name: 'Ability Disable',
+		noCopy: true,
+		duration: 2,
+		onStart(target) {
+			if (target.hasItem('Ability Shield')) {
+				this.add('-block', target, 'item: Ability Shield');
+				return false;
+			}
+			this.add('-start', target, 'Ability Disable');
+			if (target.illusion) {
+				this.singleEvent('End', this.dex.abilities.get('Illusion'), target.abilityState, target);
+			}
+			if (['desolateland', 'primordialsea', 'deltastream'].includes(target.ability)) {
+				this.singleEvent('End', target.getAbility(), target.abilityState, target);
+			}
+		},
+		onRestart() {
+			this.effectState.duration = 2;
+		},
+		onEnd(target) {
+			this.add('-end', target, 'Ability Disable');
+		},
+	},
 	// only the log source of confusion's crash damage
 	confusioncrash: {
 		name: 'Confusion Crash',

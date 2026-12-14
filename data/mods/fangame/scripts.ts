@@ -33,6 +33,8 @@ const INNATE_FORME_SOURCES: { [id: string]: string } = {
 	'ability:iceface': 'iceface',
 };
 
+const RENAMED_MOVES: { [id: string]: string } = { venomousfang: 'poisonfang', psykerfang: 'psychicfangs' };
+
 /** Glancing Hits (12/08/26): did `target` Glance on this use of `move`? (move.glancingTargets is set in hitStepAccuracy) */
 function isGlancing(move: ActiveMove, target: Pokemon | false | null | undefined, anyTarget = false) {
 	const list = move.glancingTargets;
@@ -99,7 +101,7 @@ function neutralizingGasSwitchIn(this: Battle, pokemon: Pokemon) {
 }
 
 /** Status Escalation abilities: the inflicter's minor status becomes the severe one (see Pokemon#trySetStatus) */
-/** Type Abilities that make a type immune to some statuses (see Pokemon#trySetStatus) */
+/** Type Innates that make a type immune to some statuses (see Pokemon#trySetStatus) */
 const TYPE_STATUS_BLOCKS: { type: string, statuses: string[], foeOnly?: boolean }[] = [
 	{ type: 'Fire', statuses: ['brn', 'scr'] },
 	{ type: 'Ice', statuses: ['fsb', 'frz'] },
@@ -296,7 +298,9 @@ export const Scripts: ModdedBattleScriptsData = {
 			promoteItem(target);
 			if (target.item) run();
 		});
-		wrapHandler(moveData('bugbite'), 'onHit', (run, [target]) => withItem(target, isFood, run));
+		for (const id of ['bugbite', 'fullgraze']) {
+			wrapHandler(moveData(id), 'onHit', (run, [target]) => withItem(target, isFood, run));
+		}
 		for (const event of ['onTry', 'onHit']) {
 			wrapHandler(moveData('stuffcheeks'), event, (run, args, battle) =>
 				withItem(event === 'onTry' ? args[0] : args[0] || battle.effectState.target, isBerry, run));
@@ -310,6 +314,16 @@ export const Scripts: ModdedBattleScriptsData = {
 		const testerLearnset: NonNullable<import('../../../sim/dex-species').LearnsetData['learnset']> = {};
 		for (const id in this.data.Moves) testerLearnset[id as ID] = ['9M'];
 		this.data.Learnsets.tester = { learnset: testerLearnset };
+		// renamed moves (12/14/26): the new name is learned by whoever learned the old one. Checked at validation time, so
+		// the historical National Dex learnsets count too. (The old names are banned in the format.)
+		wrapHandler(this.modData('Rulesets', 'natdexmod'), 'checkCanLearn', (run, args, validator: any) => {
+			const move = args[0] as Move;
+			const old = RENAMED_MOVES[move.id];
+			if (!old) return run();
+			args[0] = validator.dex.moves.get(old);
+			const problem = run() as string | null;
+			return problem?.replace(args[0].name, move.name);
+		});
 		for (const id in PokebilitiesAbilities) {
 			Object.assign(this.modData('Abilities', id), withoutInherit(PokebilitiesAbilities[id as IDEntry]));
 		}
@@ -336,7 +350,7 @@ export const Scripts: ModdedBattleScriptsData = {
 			}
 			typeData.damageTaken = damageTaken;
 		}
-		// Bug Type ability (12/09/26): immune to Entry Hazards other than Sticky Web. A Bug/Poison still absorbs Toxic Spikes
+		// Bug Type Innate (12/09/26): immune to Entry Hazards other than Sticky Web. A Bug/Poison still absorbs Toxic Spikes
 		// (that is the Poison type's own rule, not a hazard hit).
 		for (const id of ['spikes', 'stealthrock', 'toxicspikes', 'gmaxsteelsurge']) {
 			const move = this.modData('Moves', id);
@@ -355,7 +369,7 @@ export const Scripts: ModdedBattleScriptsData = {
 			} as typeof original;
 			move.condition = condition;
 		}
-		// Ghost Type ability: a Ghost can still be bound (and take the damage) but never held in place; say so
+		// Ghost Type Innate: a Ghost can still be bound (and take the damage) but never held in place; say so
 		const binding = this.modData('Conditions', 'partiallytrapped');
 		const bindStart = binding.onStart!;
 		binding.onStart = function (this: Battle, pokemon: Pokemon, source: Pokemon) {
@@ -626,7 +640,7 @@ export const Scripts: ModdedBattleScriptsData = {
 			// Certain Abilities won't activate while Transformed, even if they ordinarily couldn't be suppressed (e.g. Disguise)
 			if (this.getAbility().flags['notransform'] && this.transformed) return true;
 			if (this.getAbility().flags['cantsuppress']) return false;
-			if (this.volatiles['gastroacid']) return true;
+			if (this.volatiles['gastroacid'] || this.volatiles['abilitydisable']) return true;
 
 			// Check if any active pokemon have the ability Neutralizing Gas
 			if (this.hasItem('Ability Shield') || this.ability === ('neutralizinggas' as ID) ||
@@ -634,7 +648,7 @@ export const Scripts: ModdedBattleScriptsData = {
 			for (const pokemon of this.battle.getAllActive()) {
 				// can't use hasAbility because it would lead to infinite recursion
 				if ((pokemon.m.innates?.includes('neutralizinggas') || pokemon.ability === ('neutralizinggas' as ID)) &&
-					!pokemon.volatiles['gastroacid'] && !pokemon.transformed &&
+					!pokemon.volatiles['gastroacid'] && !pokemon.volatiles['abilitydisable'] && !pokemon.transformed &&
 					!pokemon.abilityState.ending && !this.volatiles['commanding']) {
 					return true;
 				}
@@ -674,7 +688,7 @@ export const Scripts: ModdedBattleScriptsData = {
 				// Stun escalates to Paralysis (Electric types, Limber etc. still get their say via setStatus's checks)
 				return this.setStatus('par', source, sourceEffect);
 			}
-			// Type Abilities that block a status (12/09/26): Fire (Burn, Scorch), Ice (Frostbite, Freeze), Ghost (Spite, Curse),
+			// Type Innates that block a status (12/09/26): Fire (Burn, Scorch), Ice (Frostbite, Freeze), Ghost (Spite, Curse),
 			// Electric (Stun, Paralyze), Cosmic (Sleep from a foe) (12/10/26).
 			// They read out as the ability (also for status moves, and only when the status would have landed). Flame Orb
 			// is skipped because it retries every turn.
@@ -685,7 +699,7 @@ export const Scripts: ModdedBattleScriptsData = {
 				return false;
 			}
 			// Backend made visible (12/08/26): say so when typing is what stopped a status that would have landed
-			// (Poison/Steel vs Poison/Toxic; Electric's Stun/Paralysis immunity is its Type Ability now, above).
+			// (Poison/Steel vs Poison/Toxic; Electric's Stun/Paralysis immunity is its Type Innate now, above).
 			// Skipped for status moves (canon already prints "It doesn't affect..."), items (Flame Orb retries every turn),
 			// and Pokemon that already have a status (the status would have been refused anyway).
 			const typingEffect = ({
@@ -720,7 +734,7 @@ export const Scripts: ModdedBattleScriptsData = {
 				'smackdown' in this.volatiles || item === 'ironball') return 'Grounded';
 			return 'Airborne';
 		},
-		// Grass Type ability (12/09/26): immune to Powder moves/abilities (the immunity itself is the Grass type chart's
+		// Grass Type Innate (12/09/26): immune to Powder moves/abilities (the immunity itself is the Grass type chart's
 		// `powder` entry). Effect Spore is the one powder Ability, so its check is the one that reads out.
 		runStatusImmunity(type, message) {
 			const immune = Pokemon.prototype.runStatusImmunity.call(this, type, message);
@@ -729,7 +743,7 @@ export const Scripts: ModdedBattleScriptsData = {
 			}
 			return immune;
 		},
-		// Ghost Type ability (12/09/26): immune to being Trapped. Canon's check is kept; this adds the readout when a
+		// Ghost Type Innate (12/09/26): immune to being Trapped. Canon's check is kept; this adds the readout when a
 		// Move tries to trap (the per-turn trap checks of Arena Trap, binding moves etc. stay silent).
 		runTrappingImmunity(message) {
 			if (this.battle.gen >= 6 && this.hasType('Ghost')) {
@@ -805,7 +819,7 @@ export const Scripts: ModdedBattleScriptsData = {
 	};
 }
 
-// Grass Type ability (12/09/26): Powder moves and Leech Seed can't affect a Grass-type, and it says so. Canon only
+// Grass Type Innate (12/09/26): Powder moves and Leech Seed can't affect a Grass-type, and it says so. Canon only
 // prints "It doesn't affect..." (the Leech Seed check is in the move itself).
 {
 	const actions = Scripts.actions!;

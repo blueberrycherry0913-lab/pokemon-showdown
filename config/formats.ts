@@ -38,10 +38,12 @@ export const Formats: import('../sim/dex-formats').FormatList = [
 		// No abilities are banned (12/05/26): the Champions copy's ability bans (Arena Trap, Moody,
 		// Power Construct, Shadow Tag) were removed, and Evasion Abilities Clause (Sand Veil,
 		// Snow Cloak) is turned off. Evasion items/moves clauses still apply.
-		ruleset: ['Standard NatDex', 'All Abilities Active', 'Type Abilities', 'Two Held Items', 'Zero IVs', '!Evasion Abilities Clause'],
+		ruleset: ['Standard NatDex', 'All Abilities Active', 'Type Innates', 'Two Held Items', 'Zero IVs', '!Evasion Abilities Clause'],
 		banlist: [
 			'ND Uber', 'ND AG', 'King\'s Rock',
 			'Quick Claw', 'Razor Fang', 'Assist', 'Baton Pass', 'Last Respects', 'Shed Tail',
+			// renamed to Venomous Fang / Psyker Fang
+			'Poison Fang', 'Psychic Fangs',
 		],
 	},
 

@@ -92,12 +92,12 @@ export const Rulesets: import('../../../sim/dex-formats').ModdedFormatDataTable 
 			set.ivs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
 		},
 	},
-	typeabilities: {
+	typeinnates: {
 		effectType: 'Rule',
-		name: 'Type Abilities',
-		desc: "Fan game: every Pok&eacute;mon has the ability of each of its types (see the Type Abilities in the abilities data).",
+		name: 'Type Innates',
+		desc: "Fan game: every Pok&eacute;mon has the innate of each of its types. They are not Abilities and can't be disabled.",
 		onBegin() {
-			this.add('rule', 'Type Abilities: Pokémon have an ability for each of their types');
+			this.add('rule', 'Type Innates: Pokémon have an innate for each of their types');
 		},
 		// Steel Type (12/10/26): immune to Phasing (Roar, Whirlwind, Dragon Tail, Circle Throw, Red Card...)
 		onDragOut(pokemon) {
