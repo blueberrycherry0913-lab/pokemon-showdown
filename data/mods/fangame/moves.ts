@@ -392,13 +392,15 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		pp: 15,
 		priority: 0,
 		flags: { contact: 1, protect: 1, mirror: 1, metronome: 1, bite: 1 },
+		// and like Mold Breaker while it hits: the target's abilities can't soften or block it
+		ignoreAbility: true,
 		onHit(target) {
 			target.addVolatile('abilitydisable');
 		},
 		secondary: { chance: 10, volatileStatus: 'flinch' },
 		target: "normal",
 		type: "Dragon",
-		desc: "Disables Target's Abilities for 2 Turns (not Type Innates). 10% Flinch.",
+		desc: "Ignores and disables Target's Abilities for 2 Turns (not Type Innates). 10% Flinch.",
 	},
 	maul: {
 		num: 10009,
@@ -761,12 +763,14 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 		pp: 15,
 		priority: 0,
 		flags: { contact: 1, protect: 1, mirror: 1, metronome: 1, punch: 1 },
+		// and like Mold Breaker while it hits: the target's abilities can't soften or block it
+		ignoreAbility: true,
 		onHit(target, source, move) {
 			target.addVolatile('abilitydisable', source, move);
 		},
 		target: "normal",
 		type: "Dragon",
-		desc: "Disables Target's Abilities for 1 Turn (not Type Innates).",
+		desc: "Ignores and disables Target's Abilities for 1 Turn (not Type Innates).",
 	},
 	covetedcross: {
 		num: 10021,
