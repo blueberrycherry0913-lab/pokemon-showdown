@@ -410,6 +410,9 @@ interface ModdedBattleScriptsData extends Partial<BattleScriptsData> {
 	debug?: (this: Battle, activity: string) => void;
 	getActionSpeed?: (this: Battle, action: AnyObject) => void;
 	resolveSpeedTie?: (this: Battle, list: AnyObject[], start: number, end: number) => void;
+	findPokemonEventHandlers?: (
+		this: Battle, pokemon: Pokemon, callbackName: string, getKey?: 'duration'
+	) => ReturnType<Battle['findPokemonEventHandlers']>;
 	eachEvent?: (this: Battle, eventid: string, effect?: Effect | null, relayVar?: boolean) => void;
 	runEvent?: (
 		this: Battle, eventid: string, target?: any, source?: any, sourceEffect?: Effect | null, relayVar?: any,

@@ -72,7 +72,7 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 		},
 	},
 	// Dragon Maw (12/14/26): every ability is off for this turn and the next (Type Innates aren't abilities, so they
-	// keep working). The suppression itself is in ignoringAbility (scripts.ts).
+	// keep working). The suppression itself is in multi-ability-handler.ts.
 	abilitydisable: {
 		name: 'Ability Disable',
 		noCopy: true,
@@ -83,12 +83,6 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 				return false;
 			}
 			this.add('-start', target, 'Ability Disable');
-			if (target.illusion) {
-				this.singleEvent('End', this.dex.abilities.get('Illusion'), target.abilityState, target);
-			}
-			if (['desolateland', 'primordialsea', 'deltastream'].includes(target.ability)) {
-				this.singleEvent('End', target.getAbility(), target.abilityState, target);
-			}
 		},
 		onRestart() {
 			this.effectState.duration = 2;

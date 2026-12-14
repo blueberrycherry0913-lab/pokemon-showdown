@@ -30,7 +30,7 @@ export const Rulesets: import('../../../sim/dex-formats').ModdedFormatDataTable 
 		desc: "Fan game: every Pok&eacute;mon has all of its abilities active at once.",
 		// Based on Showdown's Pokebilities format, but every ability slot counts (including
 		// Hidden and Special). The set's own ability is the "main" one; the rest are added
-		// as innate `ability:<id>` volatiles while the Pokemon is active.
+		// as extra `ability:<id>` volatiles while the Pokemon is active.
 		// Abilities banned in the format (e.g. Shadow Tag, Arena Trap, Moody) are simply not
 		// given as extras, so Pokemon that have one can still be used.
 		onChangeSet(set) {
@@ -47,39 +47,39 @@ export const Rulesets: import('../../../sim/dex-formats').ModdedFormatDataTable 
 		onBegin() {
 			this.add('rule', 'All Abilities Active: Pokémon have all of their abilities at once');
 			for (const pokemon of this.getAllPokemon()) {
-				const innates: ID[] = [];
+				const extras: ID[] = [];
 				for (const name of Object.values(pokemon.species.abilities)) {
 					const id = this.toID(name);
-					if (!id || id === pokemon.ability || innates.includes(id)) continue;
+					if (!id || id === pokemon.ability || extras.includes(id)) continue;
 					if (this.ruleTable.check('ability:' + id)) continue; // banned
-					innates.push(id);
+					extras.push(id);
 				}
-				pokemon.m.innates = innates;
+				pokemon.m.innates = extras;
 			}
 		},
 		onBeforeSwitchIn(pokemon) {
 			if (!pokemon.m.innates) return;
-			for (const innate of pokemon.m.innates as ID[]) {
-				if (pokemon.hasAbility(innate)) continue;
-				const effect = 'ability:' + innate;
+			for (const extra of pokemon.m.innates as ID[]) {
+				if (pokemon.hasAbility(extra)) continue;
+				const effect = 'ability:' + extra;
 				pokemon.volatiles[effect] = this.initEffectState({ id: effect, target: pokemon });
 			}
 		},
 		onSwitchOut(pokemon) {
-			for (const innate of Object.keys(pokemon.volatiles).filter(i => i.startsWith('ability:'))) {
-				pokemon.removeVolatile(innate);
+			for (const extra of Object.keys(pokemon.volatiles).filter(i => i.startsWith('ability:'))) {
+				pokemon.removeVolatile(extra);
 			}
 		},
 		onFaint(pokemon) {
-			for (const innate of Object.keys(pokemon.volatiles).filter(i => i.startsWith('ability:'))) {
-				const innateEffect = this.dex.conditions.get(innate) as Effect;
-				this.singleEvent('End', innateEffect, null, pokemon);
+			for (const extra of Object.keys(pokemon.volatiles).filter(i => i.startsWith('ability:'))) {
+				const extraEffect = this.dex.conditions.get(extra) as Effect;
+				this.singleEvent('End', extraEffect, null, pokemon);
 			}
 		},
 		onAfterMega(pokemon) {
 			// Mega Evolution replaces all abilities with the Mega's ability
-			for (const innate of Object.keys(pokemon.volatiles).filter(i => i.startsWith('ability:'))) {
-				pokemon.removeVolatile(innate);
+			for (const extra of Object.keys(pokemon.volatiles).filter(i => i.startsWith('ability:'))) {
+				pokemon.removeVolatile(extra);
 			}
 			pokemon.m.innates = undefined;
 		},

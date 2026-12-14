@@ -4,31 +4,22 @@
  * Home for the fan game's battle changes. Built on top of the Champions mod
  * (Testing Standard started as a copy of Champions National Dex).
  *
- * All Abilities Active: every Pokemon has all of its abilities at once. The
- * extra abilities ("innates") are added as `ability:<id>` volatiles by the
- * "All Abilities Active" rule (rulesets.ts). The engine pieces needed for that
- * are borrowed from Showdown's own Pokebilities mod (data/mods/pokebilities),
- * so they stay in sync with upstream fixes:
- * - singleEvent: Neutralizing Gas as an innate still suppresses other abilities
- * - field.suppressingWeather: Air Lock / Cloud Nine work as innates
- * - pokemon.hasAbility: innates count as having the ability (ignoringAbility is adapted below)
- * - abilities that copy/swap/remove abilities (Trace, Mummy, Wandering Spirit, Receiver,
- *   Power of Alchemy, Neutralizing Gas) and Gastro Acid, applied in init() below
- *   (data files like abilities.ts aren't allowed to import, scripts are)
- * transformInto and formeChange are wrapped here instead of copied, because
- * Champions has its own formeChange and Pokebilities' copies are older.
+ * All Abilities Active (every Pokemon has all of its abilities at once) lives in multi-ability-handler.ts. A few
+ * copy / swap
+ * abilities are borrowed from Showdown's own Pokebilities mod (data/mods/pokebilities), applied in init() below (data
+ * files like abilities.ts aren't allowed to import, scripts are). transformInto and formeChange are wrapped here
+ * instead of copied, because Champions has its own formeChange.
  */
 import { Battle } from '../../../sim/battle';
 import { BattleActions } from '../../../sim/battle-actions';
 import { Pokemon } from '../../../sim/pokemon';
 import { toID } from '../../../sim/dex-data';
 import { Scripts as ChampionsScripts } from '../champions/scripts';
-import { Scripts as PokebilitiesScripts } from '../pokebilities/scripts';
 import { Abilities as PokebilitiesAbilities } from '../pokebilities/abilities';
-import { Moves as PokebilitiesMoves } from '../pokebilities/moves';
 import { AbilityInfo } from './ability-info';
+import * as MultiAbility from './multi-ability-handler';
 
-const INNATE_FORME_SOURCES: { [id: string]: string } = {
+const EXTRA_FORME_SOURCES: { [id: string]: string } = {
 	'ability:disguise': 'disguise',
 	'ability:iceface': 'iceface',
 };
@@ -61,45 +52,6 @@ function withoutInherit<T extends object>(entry: T): Partial<T> {
 	return rest as Partial<T>;
 }
 
-/**
- * Neutralizing Gas switch-in, based on Pokebilities' version with two fan-game changes:
- * - Fix (12/05/26): as an innate it removed itself from its own user, so it ended immediately.
- * - Design (12/05/26): it never disables its user's other abilities, only other Pokemon's
- *   (Pokebilities removed the user's other innates). See also ignoringAbility below.
- */
-function neutralizingGasSwitchIn(this: Battle, pokemon: Pokemon) {
-	this.add('-ability', pokemon, 'Neutralizing Gas');
-	pokemon.abilityState.ending = false;
-	const strongWeathers = ['desolateland', 'primordialsea', 'deltastream'];
-	for (const target of this.getAllActive()) {
-		if (target === pokemon) continue; // the user keeps all of its own abilities
-		if (target.hasItem('Ability Shield')) {
-			this.add('-block', target, 'item: Ability Shield');
-			continue;
-		}
-		// Can't suppress a Tatsugiri inside of Dondozo already
-		if (target.volatiles['commanding']) {
-			continue;
-		}
-		if (target.illusion) {
-			this.singleEvent('End', this.dex.abilities.get('Illusion'), target.abilityState, target, pokemon, 'neutralizinggas');
-		}
-		if (target.volatiles['slowstart']) {
-			delete target.volatiles['slowstart'];
-			this.add('-end', target, 'Slow Start', '[silent]');
-		}
-		if (strongWeathers.includes(target.getAbility().id)) {
-			this.singleEvent('End', this.dex.abilities.get(target.getAbility().id), target.abilityState, target, pokemon, 'neutralizinggas');
-		}
-		if (target.m.innates) {
-			for (const innate of target.m.innates) {
-				if (this.dex.abilities.get(innate).flags['cantsuppress']) continue;
-				target.removeVolatile('ability:' + innate);
-			}
-		}
-	}
-}
-
 /** Status Escalation abilities: the inflicter's minor status becomes the severe one (see Pokemon#trySetStatus) */
 /** Type Innates that make a type immune to some statuses (see Pokemon#trySetStatus) */
 const TYPE_STATUS_BLOCKS: { type: string, statuses: string[], foeOnly?: boolean }[] = [
@@ -123,7 +75,7 @@ const STATUS_ESCALATORS = [
  * A Pokemon can hold two items at once, but only ever starts with one: the second is gained in battle (Thief, Covet,
  * Pickpocket, Magician, Bestow, ...). Both work.
  * - `pokemon.item` is always the LAST-ACQUIRED item, so all stock item code (Trick, Thief, Fling...) acts on it.
- * - The other one is `pokemon.m.item2`; while active it is an `item:<id>` volatile (like the innate abilities), so
+ * - The other one is `pokemon.m.item2`; while active it is an `item:<id>` volatile (like the extra abilities), so
  *   the engine runs its handlers with no changes to sim/.
  * - To act on the second item, the two are swapped, the stock code runs, and they are swapped back.
  */
@@ -327,7 +279,37 @@ export const Scripts: ModdedBattleScriptsData = {
 		for (const id in PokebilitiesAbilities) {
 			Object.assign(this.modData('Abilities', id), withoutInherit(PokebilitiesAbilities[id as IDEntry]));
 		}
-		this.modData('Abilities', 'neutralizinggas').onSwitchIn = neutralizingGasSwitchIn;
+		this.modData('Abilities', 'neutralizinggas').onSwitchIn = MultiAbility.neutralizingGasSwitchIn;
+		this.modData('Abilities', 'neutralizinggas').onEnd = MultiAbility.neutralizingGasEnd;
+		// the copy / swap abilities see the extra abilities each Pokemon really has at that moment
+		const copiers: [string, string, (args: any[], battle: Battle) => Pokemon[]][] = [
+			['mummy', 'onDamagingHit', ([, target, source]) => [target, source]],
+			['wanderingspirit', 'onDamagingHit', ([, target, source]) => [target, source]],
+			['trace', 'onUpdate', ([pokemon]) => [pokemon, ...pokemon.side.foe.active]],
+			['receiver', 'onAllyFaint', (args, battle) => [battle.effectState.target]],
+			['powerofalchemy', 'onAllyFaint', (args, battle) => [battle.effectState.target]],
+		];
+		for (const [id, event, involved] of copiers) {
+			wrapHandler(this.modData('Abilities', id), event,
+				(run, args, battle) => MultiAbility.withCurrentExtras(involved(args, battle), run));
+		}
+		// Gastro Acid and Dragon Maw switch every ability off (without removing any; see multi-ability-handler.ts)
+		this.modData('Moves', 'gastroacid').condition.onStart = function (this: Battle, pokemon: Pokemon) {
+			if (pokemon.hasItem('Ability Shield')) return false;
+			this.add('-endability', pokemon);
+			MultiAbility.shutDownAbilities(this, pokemon);
+		};
+		const disable = this.modData('Conditions', 'abilitydisable');
+		wrapHandler(disable, 'onStart', (run, [pokemon], battle) => {
+			const result = run();
+			if (result !== false) MultiAbility.shutDownAbilities(battle, pokemon);
+			return result;
+		});
+		wrapHandler(disable, 'onEnd', (run, [pokemon], battle) => {
+			run();
+			delete pokemon.volatiles['abilitydisable'];
+			MultiAbility.restoreAbilities(battle, pokemon);
+		});
 		// No short descriptions (user, 12/10/26): the full description is used everywhere (teambuilder lists, /dt, ...)
 		for (const table of ['Abilities', 'Moves', 'Items'] as const) {
 			for (const id in this.data[table]) {
@@ -384,11 +366,6 @@ export const Scripts: ModdedBattleScriptsData = {
 		// "Conditional" move tag (12/06/26): Honorbound blocks these
 		const suckerPunch = this.modData('Moves', 'suckerpunch');
 		suckerPunch.flags = { ...suckerPunch.flags, conditional: 1 };
-		for (const id in PokebilitiesMoves) {
-			const { condition, ...rest } = withoutInherit(PokebilitiesMoves[id as IDEntry]);
-			const move = Object.assign(this.modData('Moves', id), rest);
-			if (condition) move.condition = { ...move.condition, ...withoutInherit(condition) };
-		}
 	},
 
 	// Champions' stat formula with 0 IVs instead of a fixed 31 (fan game design, 12/05/26).
@@ -427,7 +404,7 @@ export const Scripts: ModdedBattleScriptsData = {
 		action.speed = this.field.getPseudoWeather('trickroom') ? -speed : speed;
 	},
 
-	singleEvent: PokebilitiesScripts.singleEvent,
+	findPokemonEventHandlers: MultiAbility.findPokemonEventHandlers,
 	actions: {
 		// keep every Champions change
 		...ChampionsScripts.actions,
@@ -585,7 +562,7 @@ export const Scripts: ModdedBattleScriptsData = {
 		},
 	},
 	field: {
-		suppressingWeather: PokebilitiesScripts.field!.suppressingWeather,
+		suppressingWeather: MultiAbility.suppressingWeather,
 	},
 	pokemon: {
 		// keep every Champions change (targeting, speed, forme change, volatile clearing)
@@ -632,31 +609,8 @@ export const Scripts: ModdedBattleScriptsData = {
 			if (secondItem(this)) entry.item2 = secondItem(this);
 			return entry;
 		},
-		// Pokebilities' version, except a Pokemon with Neutralizing Gas as an extra ability is
-		// never suppressed by its own gas (same as when it's the main ability)
-		ignoringAbility() {
-			if (this.battle.gen >= 5 && !this.isActive) return true;
-
-			// Certain Abilities won't activate while Transformed, even if they ordinarily couldn't be suppressed (e.g. Disguise)
-			if (this.getAbility().flags['notransform'] && this.transformed) return true;
-			if (this.getAbility().flags['cantsuppress']) return false;
-			if (this.volatiles['gastroacid'] || this.volatiles['abilitydisable']) return true;
-
-			// Check if any active pokemon have the ability Neutralizing Gas
-			if (this.hasItem('Ability Shield') || this.ability === ('neutralizinggas' as ID) ||
-				this.volatiles['ability:neutralizinggas']) return false;
-			for (const pokemon of this.battle.getAllActive()) {
-				// can't use hasAbility because it would lead to infinite recursion
-				if ((pokemon.m.innates?.includes('neutralizinggas') || pokemon.ability === ('neutralizinggas' as ID)) &&
-					!pokemon.volatiles['gastroacid'] && !pokemon.volatiles['abilitydisable'] && !pokemon.transformed &&
-					!pokemon.abilityState.ending && !this.volatiles['commanding']) {
-					return true;
-				}
-			}
-
-			return false;
-		},
-		hasAbility: PokebilitiesScripts.pokemon!.hasAbility,
+		ignoringAbility: MultiAbility.ignoringAbility,
+		hasAbility: MultiAbility.hasAbility,
 		// Status Escalation (12/06/26): a Poisoned Pokemon that gets poisoned again becomes Badly Poisoned (Toxic); likewise Burned -> Scorched
 		trySetStatus(status, source = null, sourceEffect = null) {
 			const id = typeof status === 'string' ? status : status.id;
@@ -784,21 +738,21 @@ export const Scripts: ModdedBattleScriptsData = {
 		transformInto(pokemon, effect) {
 			const transformed = Pokemon.prototype.transformInto.call(this, pokemon, effect ?? undefined);
 			if (!transformed || this.battle.gen <= 2) return transformed;
-			// Transform copies the target's abilities: drop our innates, take theirs
+			// Transform copies the target's abilities as they are right now: drop our extra abilities, take theirs
 			for (const volatile of Object.keys(this.volatiles)) {
 				if (volatile.startsWith('ability:')) this.removeVolatile(volatile);
 			}
-			for (const innate of (pokemon.m.innates || []) as ID[]) {
-				if (this.ability === innate) continue;
-				this.addVolatile('ability:' + innate, this);
+			for (const extra of MultiAbility.extraAbilities(pokemon)) {
+				if (this.ability === extra) continue;
+				this.addVolatile('ability:' + extra, this);
 			}
 			return transformed;
 		},
 		formeChange(speciesId, source, isPermanent, abilitySlot = '0', message) {
-			// Disguise / Ice Face as innates change forme without replacing the ability,
+			// Disguise / Ice Face as extra abilities change forme without replacing the ability,
 			// same as when they're the main ability
-			if (source && INNATE_FORME_SOURCES[source.id]) {
-				source = this.battle.dex.abilities.get(INNATE_FORME_SOURCES[source.id]);
+			if (source && EXTRA_FORME_SOURCES[source.id]) {
+				source = this.battle.dex.abilities.get(EXTRA_FORME_SOURCES[source.id]);
 			}
 			return ChampionsScripts.pokemon!.formeChange!.call(this, speciesId, source, isPermanent, abilitySlot, message);
 		},
