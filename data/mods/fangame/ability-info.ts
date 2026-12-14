@@ -97,7 +97,20 @@ export const AbilityInfo: { [id: string]: Info } = {
 	},
 	limber: {
 		origin: "Buffed",
-		changes: "Halves damage from Recoil and Crashing.",
+		changes: "Halves damage from Recoil, Crashing, and Retaliation; no longer immune to Paralysis.",
+	},
+	vitalspirit: {
+		origin: "Buffed",
+		changes: "Immune to every Non-Volatile Status, not just Sleep.",
+	},
+	extremeprecision: {
+		origin: "New",
+	},
+	secondwind: {
+		origin: "New",
+	},
+	boxer: {
+		origin: "New",
 	},
 	liquified: {
 		origin: "New",

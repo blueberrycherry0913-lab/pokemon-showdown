@@ -291,10 +291,23 @@ export const Scripts: ModdedBattleScriptsData = {
 		const testerLearnset: NonNullable<import('../../../sim/dex-species').LearnsetData['learnset']> = {};
 		for (const id in this.data.Moves) testerLearnset[id as ID] = ['9M'];
 		this.data.Learnsets.tester = { learnset: testerLearnset };
+
+		// Hitmonchan (12/14/26) learns every Punching move in the game
+		const punchLearnset = this.modData('Learnsets', 'hitmonchan').learnset;
+		const punches = new Set<string>();
+		for (const id in this.data.Moves) {
+			const move = this.data.Moves[id as ID];
+			if (move.flags?.punch && !move.isNonstandard && !move.isZ && !move.isMax) {
+				punchLearnset[id] ||= ['9M'];
+				punches.add(id);
+			}
+		}
 		// renamed moves (12/14/26): the new name is learned by whoever learned the old one. Checked at validation time, so
 		// the historical National Dex learnsets count too. (The old names are banned in the format.)
 		wrapHandler(this.modData('Rulesets', 'natdexmod'), 'checkCanLearn', (run, args, validator: any) => {
 			const move = args[0] as Move;
+			// moves the fan game teaches: the National Dex fallback doesn't read this mod's learnsets
+			if ((args[1] as Species).id === 'hitmonchan' && punches.has(move.id)) return null;
 			const old = RENAMED_MOVES[move.id];
 			if (!old) return run();
 			args[0] = validator.dex.moves.get(old);

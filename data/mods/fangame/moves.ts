@@ -642,6 +642,7 @@ export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {
 	},
 	suckerpunch: {
 		inherit: true,
+		flags: { contact: 1, protect: 1, mirror: 1, metronome: 1, punch: 1 },
 		isNonstandard: null,
 		basePower: 70,
 		accuracy: 100,

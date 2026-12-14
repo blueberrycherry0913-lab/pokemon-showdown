@@ -73,6 +73,18 @@ const MERCILESS_VOLATILES = [
 	'perishsong', 'flinch', 'staggered',
 ];
 
+/** Retaliation: damage a Pokemon takes back for attacking (Limber halves it) */
+const RETALIATION = [
+	'roughskin', 'ironbarbs', 'aftermath', 'innardsout', 'mirrorarmor', 'rockyhelmet', 'jabocaberry', 'rowapberry',
+	'spikyshield',
+];
+
+/** how Vital Spirit's readout names what it blocked (anything else uses the condition's name) */
+const STATUS_LABELS: { [id: string]: string } = {
+	brn: 'being Burned', scr: 'being Scorched', fsb: 'being Frostbitten', frz: 'being Frozen', stun: 'being Stunned',
+	par: 'being Paralyzed', psn: 'being Poisoned', tox: 'being Badly Poisoned', slp: 'falling Asleep',
+};
+
 /**
  * Illuminate / Mud Sport (design sheet, 12/10/26). The holder's and its allies' moves into the holder's foes are x1.15
  * accurate (always on: no readout). Every `types` Attack on the field, ally or foe, has 25% less power while the
@@ -693,15 +705,88 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 	},
 	limber: {
 		inherit: true,
-		desc: "Immune to Stun and Paralyze; also halves damage from Recoil and Crashing.",
-		popupCategory: 'Immunities',
+		// 12/14/26: no longer immune to Stun / Paralysis; now also halves Retaliation damage
+		desc: "Halves damage from Recoil, Crashing, and Retaliation.",
+		popupCategory: 'Damage Reduction',
+		onUpdate: undefined,
+		onSetStatus: undefined,
 		// Recoil: recoil moves (and Struggle); Crashing: High Jump Kick-style crash damage. Reads out when it halves.
 		onDamage(damage, target, source, effect) {
 			const crash = effect?.effectType === 'Move' && !!(effect as ActiveMove).hasCrashDamage;
-			if (!['recoil', 'strugglerecoil', 'confusioncrash'].includes(effect?.id) && !crash) return;
+			const retaliation = !!source && source !== target && RETALIATION.includes(effect?.id);
+			if (!['recoil', 'strugglerecoil', 'confusioncrash'].includes(effect?.id) && !crash && !retaliation) return;
 			this.add('-activate', target, 'ability: Limber');
 			return Math.max(1, Math.floor(damage / 2));
 		},
+	},
+	// ---- Hitmonchan (design sheet, 12/14/26) ----
+	// Non-volatile statuses only (user, 12/14/26): volatile ones (Confusion, Flinch, Taunt...) still land
+	vitalspirit: {
+		inherit: true,
+		desc: "Immune to Non-Volatile Status Infliction.",
+		popupCategory: 'Immunities',
+		onUpdate: undefined,
+		onSetStatus(status, target, source, effect) {
+			// Flame Orb and Toxic Orb retry every turn: block them quietly
+			if (effect?.effectType !== 'Item') {
+				this.add('-activate', target, 'ability: Vital Spirit');
+				this.add('-message', `It protected ${target.name} from ${STATUS_LABELS[status.id] || status.name}!`);
+			}
+			return false;
+		},
+	},
+	extremeprecision: {
+		num: 10038,
+		name: "Extreme Precision",
+		desc: "Super-Effective Attacks cannot Miss.",
+		popupCategory: 'Move Modifier',
+		onSourceAccuracy(accuracy, target, source, move) {
+			if (typeof accuracy !== 'number' || move.category === 'Status') return;
+			if (!target.runImmunity(move) || target.runEffectiveness(move) <= 0) return;
+			if ((move.hit || 1) <= 1) this.add('-activate', source, 'ability: Extreme Precision');
+			return true;
+		},
+		flags: {},
+		rating: 3,
+	},
+	secondwind: {
+		num: 10039,
+		name: "Second Wind",
+		desc: "When at full HP, survive any Attack on 1HP, then raise higher Offensive Stat and Speed by +1 Stage.",
+		popupCategory: 'Damage Reduction',
+		onDamagePriority: -30,
+		onDamage(damage, target, source, effect) {
+			if (target.hp !== target.maxhp || damage < target.hp || effect?.effectType !== 'Move') return;
+			this.add('-ability', target, 'Second Wind');
+			this.effectState.saved = true;
+			return target.hp - 1;
+		},
+		onDamagingHit(damage, target) {
+			if (!this.effectState.saved) return;
+			this.effectState.saved = false;
+			const stat = target.storedStats.atk >= target.storedStats.spa ? 'atk' : 'spa';
+			this.boost({ [stat]: 1, spe: 1 }, target, target);
+		},
+		flags: { breakable: 1 },
+		rating: 4,
+	},
+	boxer: {
+		num: 10040,
+		name: "Boxer",
+		desc: "Increases the Power of Punching moves by 20%, and gives them +1 Priority on First Actionable Turn.",
+		popupCategory: 'Power Booster',
+		onBasePowerPriority: 23,
+		onBasePower(basePower, attacker, defender, move) {
+			if (!move.flags['punch']) return;
+			this.add('-activate', attacker, 'ability: Boxer');
+			return this.chainModify(1.2);
+		},
+		onModifyPriority(priority, pokemon, target, move) {
+			// nothing done yet since switching in
+			if (move?.flags['punch'] && !pokemon.activeMoveActions) return priority + 1;
+		},
+		flags: {},
+		rating: 4,
 	},
 	corrosion: {
 		inherit: true,

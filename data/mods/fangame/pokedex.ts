@@ -73,7 +73,12 @@ export const Pokedex: import('../../../sim/dex-species').ModdedSpeciesDataTable 
 	spearow: { inherit: true, abilities: { 0: "Keen Eyes", H: "Sniper" } },
 	fearow: { inherit: true, abilities: { 0: "Keen Eyes", H: "Sniper" } },
 	farfetchd: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Inner Focus", H: "Defiant" } },
-	hitmonchan: { inherit: true, abilities: { 0: "Keen Eyes", 1: "Iron Fist", H: "Inner Focus" } },
+	// design sheet 12/14/26 (stats and abilities; all abilities are active at once)
+	hitmonchan: {
+		inherit: true,
+		baseStats: { hp: 75, atk: 100, def: 75, spa: 25, spd: 70, spe: 105 },
+		abilities: { 0: "Vital Spirit", 1: "Limber", 2: "Extreme Precision", 3: "Second Wind", 4: "Boxer" },
+	},
 	sentret: { inherit: true, abilities: { 0: "Run Away", 1: "Keen Eyes", H: "Frisk" } },
 	furret: { inherit: true, abilities: { 0: "Run Away", 1: "Keen Eyes", H: "Frisk" } },
 	hoothoot: { inherit: true, abilities: { 0: "Insomnia", 1: "Keen Eyes", H: "Tinted Lens" } },
