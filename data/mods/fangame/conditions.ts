@@ -463,9 +463,31 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 			return false;
 		},
 	},
-	// Replaces infatuation. No effect yet: it only exists so abilities (Aroma Veil) can block it.
+	// Replaces infatuation (12/14/26). Tied to the Pokemon that inflicted it: the Charmed Pokemon deals 75% less damage
+	// to that Pokemon only. Lasts 3 of its turns (counted like confusion), and ends early if the charmer leaves.
 	charm: {
 		name: 'Charm',
 		noCopy: true,
+		onStart(target, source) {
+			this.effectState.time = 4;
+			this.add('-start', target, 'Charm', `[of] ${source}`);
+		},
+		onEnd(target) {
+			this.add('-end', target, 'Charm');
+		},
+		onUpdate(pokemon) {
+			const charmer = this.effectState.source;
+			if (!charmer?.isActive || charmer.fainted) pokemon.removeVolatile('charm');
+		},
+		onBeforeMovePriority: 2,
+		onBeforeMove(pokemon) {
+			this.effectState.time--;
+			if (!this.effectState.time) pokemon.removeVolatile('charm');
+		},
+		onModifyDamage(damage, source, target, move) {
+			if (target !== this.effectState.source) return;
+			if (move.hit <= 1) this.add('-activate', source, 'Charm Reduction');
+			return this.chainModify(0.25);
+		},
 	},
 };
