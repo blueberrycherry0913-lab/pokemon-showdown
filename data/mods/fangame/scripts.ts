@@ -25,7 +25,9 @@ const EXTRA_FORME_SOURCES: { [id: string]: string } = {
 };
 
 const RENAMED_MOVES: { [id: string]: string } = {
-	venomousfang: 'poisonfang', psykerfang: 'psychicfangs', alloybeam: 'steelbeam',
+	venomousfang: 'poisonfang', psykerfang: 'psychicfangs', alloybeam: 'steelbeam', shieldsdance: 'irondefense',
+	powerdance: 'bulkup', viciousdance: 'dragondance', channelaura: 'nastyplot', reinforceaura: 'amnesia',
+	balancedaura: 'calmmind',
 };
 
 /** Glancing Hits (12/08/26): did `target` Glance on this use of `move`? (move.glancingTargets is set in hitStepAccuracy) */
@@ -795,7 +797,9 @@ export const Scripts: ModdedBattleScriptsData = {
 			return Pokemon.prototype.setStatus.call(this, status, source, sourceEffect, ignoreImmunities);
 		},
 		runImmunity(source, message) {
-			if (typeof source !== 'string' && source.flags['grounded'] && this.getState() === 'Airborne') {
+			if (typeof source !== 'string' && source.flags['grounded'] && this.getState() === 'Airborne' &&
+				// these two are Grounded moves that reach Airborne targets anyway
+				!['icespire', 'mountainformation'].includes(source.id)) {
 				if (message) this.battle.add('-immune', this);
 				return false;
 			}

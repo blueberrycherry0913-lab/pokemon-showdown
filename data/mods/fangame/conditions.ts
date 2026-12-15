@@ -409,6 +409,87 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 			pokemon.cureStatus();
 		},
 	},
+	// Dead Man's Switch: the next Status Condition or Stat Drop is passed to a foe, then the holder Pivots.
+	deadmansswitch: {
+		name: "Dead Man's Switch",
+		noCopy: true,
+		onStart(target) {
+			// only conditions inflicted from now on count
+			this.effectState.status = target.status;
+			this.effectState.volatiles = Object.keys(target.volatiles);
+			this.effectState.drops = {};
+			this.add('-message', `${target.name} armed a Dead Man's Switch!`);
+		},
+		onAfterEachBoost(boost) {
+			for (const stat in boost) {
+				const amount = boost[stat as BoostID]!;
+				if (amount < 0) this.effectState.drops[stat] = (this.effectState.drops[stat] || 0) + amount;
+			}
+		},
+		onUpdate(pokemon) {
+			const state = this.effectState;
+			const status = pokemon.status !== state.status ? pokemon.status : '';
+			const volatiles = [
+				'confusion', 'attract', 'charm', 'curse', 'nightmare', 'leechseed', 'taunt', 'torment', 'encore', 'disable',
+				'healblock', 'embargo', 'yawn', 'partiallytrapped', 'saltcure', 'syrupbomb', 'octolock', 'throatchop',
+				'perishsong', 'staggered', 'rooted', 'trapped', 'abilitydisable',
+			].filter(id => pokemon.volatiles[id] && !state.volatiles.includes(id));
+			const drops: SparseBoostsTable = state.drops;
+			if (!status && !volatiles.length && !Object.keys(drops).length) return;
+			pokemon.removeVolatile('deadmansswitch');
+			this.add('-message', `${pokemon.name}'s Dead Man's Switch went off!`);
+			const foe = this.sample(pokemon.foes());
+			if (status) {
+				pokemon.cureStatus();
+				foe?.trySetStatus(status, pokemon);
+			}
+			for (const id of volatiles) {
+				pokemon.removeVolatile(id);
+				foe?.addVolatile(id, pokemon);
+			}
+			if (Object.keys(drops).length) {
+				const restore: SparseBoostsTable = {};
+				for (const stat in drops) restore[stat as BoostID] = -drops[stat as BoostID]!;
+				this.boost(restore, pokemon, pokemon);
+				if (foe) this.boost(drops, foe, pokemon);
+			}
+			if (pokemon.hp && this.canSwitch(pokemon.side)) pokemon.switchFlag = true;
+		},
+	},
+	// Portal: the Pokémon that left comes back to its slot at the end of the next turn
+	portal: {
+		name: 'Portal',
+		onStart() {
+			this.effectState.turn = this.turn;
+		},
+		onResidualOrder: 29,
+		onResidual(target) {
+			const { traveller, turn } = this.effectState;
+			if (this.turn <= turn) return;
+			const position = target.position;
+			target.side.removeSlotCondition(target, 'portal');
+			if (!traveller?.hp || traveller.isActive) return;
+			this.add('-message', `${traveller.name} came back through the Portal!`);
+			this.actions.switchIn(traveller, position);
+		},
+	},
+	// Last Out: takes 25% less attack damage for the rest of the turn, then Pivots
+	lastout: {
+		name: 'Last Out',
+		duration: 1,
+		noCopy: true,
+		onStart(target) {
+			this.add('-message', `${target.name} braced for the Last Out!`);
+		},
+		onSourceModifyDamage(damage, source, target) {
+			this.add('-message', `Last Out blocked part of the damage to ${target.name}.`);
+			return this.chainModify(0.75);
+		},
+		onResidualOrder: 29,
+		onEnd(target) {
+			if (target.hp && this.canSwitch(target.side)) target.switchFlag = true;
+		},
+	},
 	// Rooted (Rooted Tendrils): can't switch out, like Trapped, but it lasts even after the Pokémon that rooted it leaves.
 	rooted: {
 		name: 'Rooted',

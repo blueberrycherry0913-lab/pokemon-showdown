@@ -46,6 +46,8 @@ export const Formats: import('../sim/dex-formats').FormatList = [
 			'Quick Claw', 'Razor Fang', 'Assist', 'Baton Pass', 'Last Respects', 'Shed Tail',
 			// renamed to Venomous Fang / Psyker Fang / Alloy Beam
 			'Poison Fang', 'Psychic Fangs', 'Steel Beam',
+			// renamed to the Dances and Auras
+			'Iron Defense', 'Bulk Up', 'Dragon Dance', 'Nasty Plot', 'Amnesia', 'Calm Mind',
 		],
 	},
 
