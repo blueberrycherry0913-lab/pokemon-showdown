@@ -36,9 +36,11 @@ export const Formats: import('../sim/dex-formats').FormatList = [
 		desc: `Every Pok&eacute;mon has all of its abilities active at once.`,
 		mod: 'fangame',
 		// No abilities are banned (12/05/26): the Champions copy's ability bans (Arena Trap, Moody,
-		// Power Construct, Shadow Tag) were removed, and Evasion Abilities Clause (Sand Veil,
-		// Snow Cloak) is turned off. Evasion items/moves clauses still apply.
-		ruleset: ['Standard NatDex', 'All Abilities Active', 'Type Innates', 'Two Held Items', 'Zero IVs', '!Evasion Abilities Clause'],
+		// Power Construct, Shadow Tag) were removed. The Sleep and Evasion clauses are off (user, 12/14/26).
+		ruleset: [
+			'Standard NatDex', 'All Abilities Active', 'Type Innates', 'Two Held Items', 'Zero IVs',
+			'!Sleep Moves Clause', '!Evasion Clause',
+		],
 		banlist: [
 			'ND Uber', 'ND AG', 'King\'s Rock',
 			'Quick Claw', 'Razor Fang', 'Assist', 'Baton Pass', 'Last Respects', 'Shed Tail',
