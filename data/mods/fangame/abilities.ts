@@ -735,6 +735,33 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 			return false;
 		},
 	},
+	// "Switch-In Effects" (sheet Glossary): abilities that activate on switch-in, like Intimidate
+	innerfocus: {
+		inherit: true,
+		desc: "Immune to Switch-In Effects, Confusion, and Flinch. Increases Accuracy by 10%.",
+		popupCategory: 'Immunities',
+		onTryAddVolatile(status, pokemon) {
+			if (!['confusion', 'flinch', 'staggered'].includes(status.id)) return;
+			this.add('-activate', pokemon, 'ability: Inner Focus');
+			this.add('-message', `It protected ${pokemon.name} from ${status.id === 'confusion' ? 'being Confused' : 'Flinching'}!`);
+			return null;
+		},
+		onTryBoost(boost, target, source, effect) {
+			// the switch-in abilities that act on a foe
+			if (!['intimidate', 'supersweetsyrup', 'dustcloud'].includes(effect?.id)) return;
+			let stat: BoostID;
+			for (stat in boost) {
+				delete boost[stat];
+				this.add('-fail', target, 'unboost', stat, '[from] ability: Inner Focus', `[of] ${target}`);
+			}
+		},
+		// always on: no readout
+		onSourceModifyAccuracyPriority: -1,
+		onSourceModifyAccuracy(accuracy) {
+			if (typeof accuracy !== 'number') return;
+			return this.chainModify(1.1);
+		},
+	},
 	extremeprecision: {
 		num: 10038,
 		name: "Extreme Precision",

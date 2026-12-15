@@ -77,7 +77,7 @@ export const Pokedex: import('../../../sim/dex-species').ModdedSpeciesDataTable 
 	hitmonchan: {
 		inherit: true,
 		baseStats: { hp: 75, atk: 100, def: 75, spa: 25, spd: 70, spe: 105 },
-		abilities: { 0: "Vital Spirit", 1: "Limber", 2: "Extreme Precision", 3: "Second Wind", 4: "Boxer" },
+		abilities: { 0: "Vital Spirit", 1: "Limber", 2: "Extreme Precision", 3: "Inner Focus", 4: "Boxer" },
 	},
 	sentret: { inherit: true, abilities: { 0: "Run Away", 1: "Keen Eyes", H: "Frisk" } },
 	furret: { inherit: true, abilities: { 0: "Run Away", 1: "Keen Eyes", H: "Frisk" } },

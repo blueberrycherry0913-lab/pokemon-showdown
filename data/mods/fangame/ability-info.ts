@@ -106,6 +106,10 @@ export const AbilityInfo: { [id: string]: Info } = {
 	extremeprecision: {
 		origin: "New",
 	},
+	innerfocus: {
+		origin: "Buffed",
+		changes: "Now immune to Confusion and every Switch-In Effect (not just Intimidate); Accuracy +10%.",
+	},
 	secondwind: {
 		origin: "New",
 	},
