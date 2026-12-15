@@ -126,8 +126,13 @@ foreach ($p in $Profiles) {
 		ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 	Start-Sleep -Milliseconds 800
 
+	# Never restore the last session (it reopened old tabs on top of the new one): killing the window above looks
+	# like a crash to Brave. Only the saved tabs are deleted; logins, teams and settings stay.
+	Remove-Item -Recurse -Force (Join-Path $dir 'Default\Sessions') -ErrorAction SilentlyContinue
+
 	$url = "http://localhost:$ClientPort/play.pokemonshowdown.com/autologin.html?~~localhost:$ServerPort#$p"
-	$browserArgs = @("--user-data-dir=$dir", '--no-first-run', '--no-default-browser-check', '--new-window')
+	$browserArgs = @("--user-data-dir=$dir", '--no-first-run', '--no-default-browser-check', '--new-window',
+		'--hide-crash-restore-bubble')
 	if ($Profiles.Count -gt 1) {
 		# side by side: each window gets an equal slice of the screen width
 		$w = [int]($area.Width / $Profiles.Count)
