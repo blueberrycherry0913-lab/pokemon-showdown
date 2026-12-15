@@ -554,6 +554,8 @@ export const Scripts: ModdedBattleScriptsData = {
 						this.battle.add('-miss', pokemon, target);
 					}
 				}
+				// Stone Axe sets its rocks even on a miss (design sheet)
+				if (move.id === 'stoneaxe') target.side.addSideCondition('stealthrock', pokemon);
 				if (!move.ohko && pokemon.hasItem('blunderpolicy') && pokemon.useItem()) {
 					this.battle.boost({ spe: 2 }, pokemon);
 				}

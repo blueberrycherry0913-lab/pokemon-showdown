@@ -77,18 +77,15 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 		name: 'Ability Disable',
 		noCopy: true,
 		duration: 2,
-		onStart(target, source, sourceEffect) {
+		onStart(target) {
 			if (target.hasItem('Ability Shield')) {
 				this.add('-block', target, 'item: Ability Shield');
 				return false;
 			}
-			// Dragon Fist only lasts the rest of this turn
-			if (sourceEffect?.id === 'dragonfist') this.effectState.duration = 1;
 			this.add('-start', target, 'Ability Disable');
 		},
-		onRestart(target, source, sourceEffect) {
-			const turns = sourceEffect?.id === 'dragonfist' ? 1 : 2;
-			this.effectState.duration = Math.max(this.effectState.duration!, turns);
+		onRestart() {
+			this.effectState.duration = 2;
 		},
 		onEnd(target) {
 			this.add('-end', target, 'Ability Disable');
@@ -410,6 +407,25 @@ export const Conditions: import('../../../sim/dex-conditions').ModdedConditionDa
 			if (pokemon.hp <= 0) return;
 			this.add('-activate', pokemon, 'Jolted Awake');
 			pokemon.cureStatus();
+		},
+	},
+	// Rooted (Rooted Tendrils): can't switch out, like Trapped, but it lasts even after the Pokémon that rooted it leaves.
+	rooted: {
+		name: 'Rooted',
+		// the rest of this turn, then two turns of not being able to switch
+		duration: 3,
+		noCopy: true,
+		onStart(target) {
+			this.add('-start', target, 'Rooted');
+		},
+		onRestart() {
+			this.effectState.duration = 3;
+		},
+		onTrapPokemon(pokemon) {
+			pokemon.tryTrap();
+		},
+		onEnd(target) {
+			this.add('-end', target, 'Rooted');
 		},
 	},
 	// Stun / Paralysis family (12/08/26). First use of ACTION ATTEMPT counting instead of Turn counting: the status

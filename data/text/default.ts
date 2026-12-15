@@ -413,6 +413,10 @@ export const DefaultText: { [id: IDEntry]: DefaultText } = {
 	trapped: {
 		start: "  {POKEMON} can no longer escape!",
 	},
+	rooted: {
+		start: "  {POKEMON} was rooted and can no longer escape!",
+		end: "  {POKEMON} is no longer rooted.",
+	},
 	dynamax: {
 		start: "  ({POKEMON}'s Dynamax!)",
 		end: "  ({POKEMON} returned to normal!)",
