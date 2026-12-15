@@ -237,6 +237,11 @@ export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTa
 		num: 10006,
 		name: "Pressurized Barrel",
 		desc: "Same-type Cannon Attacks act as if the Pokémon has 2.5x Speed. Ignores Speed boosts.",
+		// say so when a move gets the Speed
+		onPrepareHit(source, target, move) {
+			if (move.category === 'Status' || !move.flags['cannon'] || !source.hasType(move.type)) return;
+			this.add('-activate', source, 'ability: Pressurized Barrel');
+		},
 		flags: {},
 		rating: 2,
 	},
